@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SPRING_EASING, springProgress } from '../source/motion.ts';
+import { DROP_EASING, RESHAPE_EASING, springProgress } from '../source/motion.ts';
 
-const samples = Array.from({ length: 1001 }, (_, step) => springProgress(step / 1000));
+const samples = Array.from({ length: 1001 }, (_, step) => springProgress(step / 1000, 0.55));
 
 test('the drop starts at rest and ends exactly in place', () => {
   assert.equal(samples[0], 0);
@@ -27,5 +27,5 @@ test('no step is large enough to look like a jump', () => {
 });
 
 test('the easing is a CSS linear() list from 0 to 1', () => {
-  assert.match(SPRING_EASING, /^linear\(0, .*, 1\)$/);
+  for (const easing of [DROP_EASING, RESHAPE_EASING]) assert.match(easing, /^linear\(0, .*, 1\)$/);
 });
