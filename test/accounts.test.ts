@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck, readFlag, aliasArguments, recovered, planTier } from '../source/accounts.ts';
+import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck, readFlag, aliasArguments, recovered, planTier, cardTools, readHiddenTools } from '../source/accounts.ts';
 
 const usage = (pct: number, countdown: string) => ({ pct, countdown });
 
@@ -97,4 +97,15 @@ test('the plan is read and sorted into a tier', () => {
   const [found] = parseAccounts(JSON.stringify({ accounts: [{ number: 1, plan: { label: 'Max 20x' } }] }))!;
   assert.equal(found!.plan, 'Max 20x');
   assert.deepEqual(['Free', 'Pro', 'Max 5x', 'Ultra', 'Team', 'Enterprise', 'default_x', ''].map(planTier), ['free', 'pro', 'max', 'ultra', 'team', 'team', '', '']);
+});
+
+test('saved button choices are read and anything odd is ignored', () => {
+  assert.deepEqual(readHiddenTools('{"2":["remote","pause","rm"],"3":5}'), { 2: ['remote', 'pause'] });
+  for (const saved of [null, '', 'x', '[]', 'null']) assert.deepEqual(readHiddenTools(saved), {}, String(saved));
+});
+
+test('a hidden button stays hidden, except the one that resumes a paused account', () => {
+  assert.deepEqual(cardTools(undefined, false), ['remote', 'pause']);
+  assert.deepEqual(cardTools(['remote', 'pause'], false), []);
+  assert.deepEqual(cardTools(['remote', 'pause'], true), ['pause']);
 });

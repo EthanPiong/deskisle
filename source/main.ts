@@ -24,6 +24,9 @@ import {
   readFlag,
   recovered,
   planTier,
+  cardTools,
+  readHiddenTools,
+  TOOLS,
   type Account,
   type Quota,
 } from './accounts.ts';
@@ -59,6 +62,7 @@ const SITES_KEY = 'sites';
 const AUTO_SWITCH_KEY = 'autoSwitch';
 const ACCOUNT_ORDER_KEY = 'accountOrder';
 const SESSION_ALERTS_KEY = 'sessionAlerts';
+const HIDDEN_TOOLS_KEY = 'hiddenAccountTools';
 const DRAG_DISTANCE = 6;
 const KEEP_GOING_SETTING = 'claude.disableAccountDialog';
 const LARGEST_INBOX = 5;
@@ -634,6 +638,7 @@ async function setThreshold(percent: number): Promise<void> {
 }
 
 let editedAccount: number | null = null;
+let hiddenTools = readHiddenTools(localStorage.getItem(HIDDEN_TOOLS_KEY));
 
 function getNameField(): HTMLInputElement {
   return getElement('name-field') as HTMLInputElement;
@@ -644,6 +649,7 @@ async function editName({ number, email, alias }: Account): Promise<void> {
   showText('name-email', `${maskEmail(email)} #${number}`);
   getNameField().value = alias;
   getNameField().setCustomValidity('');
+  for (const tool of TOOLS) getElement(`show-${tool}`).ariaChecked = String(!hiddenTools[number]?.includes(tool));
   openPanel('account-name');
 }
 
@@ -652,6 +658,8 @@ async function saveName(): Promise<void> {
   const command = aliasArguments(editedAccount, getNameField().value);
   getNameField().setCustomValidity(command ? '' : text.nameRefused);
   if (!command) return;
+  hiddenTools = { ...hiddenTools, [editedAccount]: TOOLS.filter(tool => getElement(`show-${tool}`).ariaChecked !== 'true') };
+  localStorage.setItem(HIDDEN_TOOLS_KEY, JSON.stringify(hiddenTools));
   const result = await shellExec(CSWAP_PROGRAM, command);
   // Taking away a name that was never set is not a failure worth a notice.
   if (result.code !== 0 && command[2] !== '--unset') showAlert('account', text.accountChangeFailed);
@@ -774,11 +782,13 @@ function createAccountRow(account: Account): HTMLLIElement {
   button.append(head, identity, ...(quotas.length > 0 ? quotas : [createElement('small', text.noUsage)]));
   const tools = createElement('div', '');
   tools.className = 'tools';
-  tools.append(
-    createTool('edit-icon', text.editName(number), () => editName(account)),
-    createRemoteTool(number),
-    createTool(isDisabled ? 'play-icon' : 'pause-icon', isDisabled ? text.resumeRotation(number) : text.pauseRotation(number), () => toggleRotation(number, isDisabled)),
-  );
+  const shown = cardTools(hiddenTools[number], isDisabled);
+  tools.append(createTool('edit-icon', text.editAccount(number), () => editName(account)));
+  if (shown.includes('remote')) tools.append(createRemoteTool(number));
+  if (shown.includes('pause')) {
+    const label = isDisabled ? text.resumeRotation(number) : text.pauseRotation(number);
+    tools.append(createTool(isDisabled ? 'play-icon' : 'pause-icon', label, () => toggleRotation(number, isDisabled)));
+  }
   row.append(button, tools);
   return row;
 }
@@ -920,6 +930,12 @@ function setUpControls(): void {
   });
   onClick('account-settings-back', () => openPanel('accounts'));
   onClick('account-name-back', () => openPanel('accounts'));
+  for (const tool of TOOLS) {
+    onClick(`show-${tool}`, () => {
+      const toggle = getElement(`show-${tool}`);
+      toggle.ariaChecked = String(toggle.ariaChecked !== 'true');
+    });
+  }
   onClick('name-save', () => saveName().catch(reportError));
   getNameField().addEventListener('input', () => getNameField().setCustomValidity(''));
   getNameField().addEventListener('keydown', event => {
@@ -981,8 +997,12 @@ function setUpControls(): void {
   showText('account-settings-heading', text.accountSettings);
   showText('threshold-label', text.threshold);
   describe('account-name-back', text.back);
-  showText('account-name-heading', text.accountName);
+  showText('account-name-heading', text.editAccountTitle);
   showText('name-save', text.save);
+  for (const tool of TOOLS) {
+    showText(`show-${tool}-label`, text.toolButtons[tool]);
+    describe(`show-${tool}`, text.toolButtons[tool]);
+  }
   describe('name-field', text.accountName);
   getElement('threshold-choices').replaceChildren(
     ...THRESHOLDS.map(percent => {
