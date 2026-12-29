@@ -10,6 +10,7 @@ export interface Account {
   alias: string;
   isActive: boolean;
   isDisabled?: boolean;
+  plan?: string;
   fiveHour: Quota | null;
   sevenDay: Quota | null;
 }
@@ -33,6 +34,7 @@ export function parseAccounts(output: string): Account[] | null {
         alias: String(entry.alias ?? ''),
         isActive: entry.active === true,
         ...(entry.disabled === true && { isDisabled: true }),
+        ...(typeof entry.plan?.label === 'string' && { plan: entry.plan.label }),
         fiveHour: readQuota(entry.usage?.fiveHour),
         sevenDay: readQuota(entry.usage?.sevenDay),
       }));
@@ -75,12 +77,6 @@ export function readFlag(output: string): boolean {
   return output.trim() === 'true';
 }
 
-export function worstPercent(accounts: Account[]): number | null {
-  const active = accounts.find(account => account.isActive);
-  const percents = [active?.fiveHour, active?.sevenDay].flatMap(quota => (quota ? [quota.percent] : []));
-  return percents.length > 0 ? Math.max(...percents) : null;
-}
-
 export function recovered(before: Account[], after: Account[]): Account[] {
   return after.filter(account => {
     const earlier = before.find(other => other.number === account.number)?.fiveHour;
@@ -93,4 +89,10 @@ export function aliasArguments(number: number, typed: string): string[] | null {
   const name = typed.trim();
   if (name === '') return ['alias', String(number), '--unset'];
   return /^[A-Za-z_][A-Za-z0-9._-]{0,19}$/.test(name) ? ['alias', String(number), name] : null;
+}
+
+export function planTier(plan: string): 'free' | 'pro' | 'max' | 'ultra' | 'team' | '' {
+  const [first = ''] = plan.toLowerCase().split(' ');
+  if (first === 'enterprise') return 'team';
+  return first === 'free' || first === 'pro' || first === 'max' || first === 'ultra' || first === 'team' ? first : '';
 }

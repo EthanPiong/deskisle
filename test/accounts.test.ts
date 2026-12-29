@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck, readFlag, aliasArguments, recovered, worstPercent } from '../source/accounts.ts';
+import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck, readFlag, aliasArguments, recovered, planTier } from '../source/accounts.ts';
 
 const usage = (pct: number, countdown: string) => ({ pct, countdown });
 
@@ -80,11 +80,6 @@ test('a weekly limit that will not last to its reset says when it runs out', () 
   assert.equal(lasting!.isDisabled, true);
 });
 
-test('the dot follows the fuller limit of the account in use', () => {
-  assert.equal(worstPercent([account(1, 90), account(2, 20, 60, true)]), 60);
-  assert.equal(worstPercent([account(1, 90)]), null);
-});
-
 test('an account recovers when its five hour limit drops from red', () => {
   const before = [account(1, 100), account(2, 79), account(3, 85), account(4, 90)];
   const after = [account(1, 0), account(2, 0), account(3, 82), account(4, null)];
@@ -96,4 +91,10 @@ test('a typed name becomes a command only when it is safe', () => {
   assert.deepEqual(aliasArguments(2, '  work.me-1 '), ['alias', '2', 'work.me-1']);
   assert.deepEqual(aliasArguments(2, ''), ['alias', '2', '--unset']);
   for (const typed of ['--unset', '-x', 'two words', '123', 'a'.repeat(21), '公司']) assert.equal(aliasArguments(2, typed), null, typed);
+});
+
+test('the plan is read and sorted into a tier', () => {
+  const [found] = parseAccounts(JSON.stringify({ accounts: [{ number: 1, plan: { label: 'Max 20x' } }] }))!;
+  assert.equal(found!.plan, 'Max 20x');
+  assert.deepEqual(['Free', 'Pro', 'Max 5x', 'Ultra', 'Team', 'Enterprise', 'default_x', ''].map(planTier), ['free', 'pro', 'max', 'ultra', 'team', 'team', '', '']);
 });

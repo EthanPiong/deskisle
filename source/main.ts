@@ -23,7 +23,7 @@ import {
   readCheck,
   readFlag,
   recovered,
-  worstPercent,
+  planTier,
   type Account,
   type Quota,
 } from './accounts.ts';
@@ -46,7 +46,7 @@ import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 declare const DOCKER_PROGRAM: string;
 declare const CSWAP_PROGRAM: string;
 
-type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'inbox' | 'sites';
+type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites';
 type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session';
 type Face = 'summary' | Panel | Notice;
 
@@ -145,7 +145,7 @@ async function updateVisibility(): Promise<void> {
     if (!isDesktopInView) hover = updateIsland(hover, cursor, area, now);
     if (panel && !notice) panelHover = updateIsland(panelHover, cursor, area, now);
     // Typing keeps the list open even when the mouse has moved away.
-    const isSearching = (panel === 'ports' || panel === 'account-settings') && document.hasFocus() && document.activeElement instanceof HTMLInputElement;
+    const isSearching = (panel === 'ports' || panel === 'account-name') && document.hasFocus() && document.activeElement instanceof HTMLInputElement;
     if (!panelHover.raised && !isSearching) panel = null;
   }
   if (notice && now > notice.until) notice = null;
@@ -633,28 +633,30 @@ async function setThreshold(percent: number): Promise<void> {
   await readThreshold();
 }
 
-async function saveAlias(number: number, field: HTMLInputElement): Promise<void> {
-  const command = aliasArguments(number, field.value);
-  field.setCustomValidity(command ? '' : text.aliasHint);
+let editedAccount: number | null = null;
+
+function getNameField(): HTMLInputElement {
+  return getElement('name-field') as HTMLInputElement;
+}
+
+async function editName({ number, email, alias }: Account): Promise<void> {
+  editedAccount = number;
+  showText('name-email', `${maskEmail(email)} #${number}`);
+  getNameField().value = alias;
+  getNameField().setCustomValidity('');
+  openPanel('account-name');
+}
+
+async function saveName(): Promise<void> {
+  if (editedAccount === null) return;
+  const command = aliasArguments(editedAccount, getNameField().value);
+  getNameField().setCustomValidity(command ? '' : text.nameRefused);
   if (!command) return;
   const result = await shellExec(CSWAP_PROGRAM, command);
   // Taking away a name that was never set is not a failure worth a notice.
   if (result.code !== 0 && command[2] !== '--unset') showAlert('account', text.accountChangeFailed);
   await readAccounts();
-}
-
-function showAliases(): void {
-  const rows = accounts.map(({ number, email, alias }) => {
-    const row = createElement('label', '');
-    const field = createElement('input', '');
-    field.value = alias;
-    field.maxLength = 20;
-    field.spellcheck = false;
-    field.addEventListener('change', () => saveAlias(number, field).catch(reportError));
-    row.append(createElement('span', maskEmail(email)), field);
-    return row;
-  });
-  getElement('alias-list').replaceChildren(...rows);
+  openPanel('accounts');
 }
 
 function createQuota(label: string, { percent, resetsIn }: Quota): HTMLDivElement {
@@ -733,7 +735,7 @@ function createRemoteTool(number: number): HTMLButtonElement {
 }
 
 function createAccountRow(account: Account): HTMLLIElement {
-  const { number, email, alias, isActive, isDisabled = false, fiveHour, sevenDay } = account;
+  const { number, email, alias, isActive, isDisabled = false, plan = '', fiveHour, sevenDay } = account;
   const button = createElement('button', '');
   button.type = 'button';
   button.className = 'card';
@@ -742,23 +744,38 @@ function createAccountRow(account: Account): HTMLLIElement {
   button.toggleAttribute('data-paused', isDisabled);
   const head = createElement('div', '');
   head.className = 'account';
-  head.append(createElement('span', alias ? `${alias} · ${maskEmail(email)}` : maskEmail(email)), createElement('small', isDisabled ? `#${number} · ${text.paused}` : `#${number}`));
+  if (plan) {
+    const badge = createElement('strong', plan);
+    badge.className = 'plan';
+    badge.dataset.tier = planTier(plan);
+    head.append(badge);
+  }
+  if (alias) {
+    const chip = createElement('span', alias);
+    chip.className = 'name';
+    chip.title = alias;
+    head.append(chip);
+  }
+  const identity = createElement('div', '');
+  identity.className = 'identity';
+  identity.append(createElement('span', maskEmail(email)), createElement('small', isDisabled ? `#${number} · ${text.paused}` : `#${number}`));
   const row = document.createElement('li');
   makeDraggable(row, button, number);
   button.title = text.dragHint;
   if (isActive) {
     const badge = createElement('em', text.activeAccount);
-    head.append(badge);
+    identity.append(badge);
   } else button.addEventListener('click', () => switchAccount(number).catch(reportError));
   const quotas = [
     fiveHour && createQuota(text.fiveHours, fiveHour),
     sevenDay && createQuota(text.sevenDays, sevenDay),
   ].filter(quota => quota !== null);
   if (sevenDay?.runsOutAt) quotas.push(createRunsOut(sevenDay.runsOutAt) as HTMLDivElement);
-  button.append(head, ...(quotas.length > 0 ? quotas : [createElement('small', text.noUsage)]));
+  button.append(head, identity, ...(quotas.length > 0 ? quotas : [createElement('small', text.noUsage)]));
   const tools = createElement('div', '');
   tools.className = 'tools';
   tools.append(
+    createTool('edit-icon', text.editName(number), () => editName(account)),
     createRemoteTool(number),
     createTool(isDisabled ? 'play-icon' : 'pause-icon', isDisabled ? text.resumeRotation(number) : text.pauseRotation(number), () => toggleRotation(number, isDisabled)),
   );
@@ -771,8 +788,6 @@ function showAccounts(): void {
   if (isDragging) return;
   showText('account-count', accounts.length > 0 ? String(accounts.length) : '');
   describe('open-accounts', text.accountCount(accounts.length));
-  const percent = worstPercent(accounts);
-  getElement('open-accounts').dataset.level = percent === null ? '' : quotaLevel(percent);
   getElement('account-list').replaceChildren(...accounts.map(createAccountRow));
   getElement('auto-switch').ariaChecked = String(isAutoSwitch);
 }
@@ -899,12 +914,17 @@ function setUpControls(): void {
     if (!isSwitching) refreshAccounts().catch(reportError);
   });
   onClick('open-account-settings', () => {
-    showAliases();
     openPanel('account-settings');
     readThreshold().catch(reportError);
     readKeepGoing().catch(reportError);
   });
   onClick('account-settings-back', () => openPanel('accounts'));
+  onClick('account-name-back', () => openPanel('accounts'));
+  onClick('name-save', () => saveName().catch(reportError));
+  getNameField().addEventListener('input', () => getNameField().setCustomValidity(''));
+  getNameField().addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) saveName().catch(reportError);
+  });
   onClick('session-open', () => openSession().catch(reportError));
   onClick('session-message', () => (notice = null));
   onClick('session-alerts', toggleSessionAlerts);
@@ -960,8 +980,10 @@ function setUpControls(): void {
   describe('account-settings-back', text.back);
   showText('account-settings-heading', text.accountSettings);
   showText('threshold-label', text.threshold);
-  showText('alias-label', text.aliases);
-  showText('alias-hint', text.aliasHint);
+  describe('account-name-back', text.back);
+  showText('account-name-heading', text.accountName);
+  showText('name-save', text.save);
+  describe('name-field', text.accountName);
   getElement('threshold-choices').replaceChildren(
     ...THRESHOLDS.map(percent => {
       const button = createElement('button', text.thresholdChoice(percent));
@@ -1013,7 +1035,7 @@ repeat(syncWindow, 1000);
 repeat(updateVisibility, 80);
 repeat(watchDesktop, 5000);
 if (DOCKER_PROGRAM) repeat(readContainers, 10_000);
-// The dot and the reset notice need fresh usage, so it is read once a minute; cswap caches what it fetched.
+// The reset notice needs fresh usage, so it is read once a minute; cswap caches what it fetched.
 if (CSWAP_PROGRAM) {
   getElement('open-accounts').hidden = false;
   showAccounts();

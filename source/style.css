@@ -14,6 +14,11 @@
   --accent-countdown: #ff9f0a;
   --accent-warning: #ffd60a;
   --claude: #d97757;
+  --plan-free: #a1a1a6;
+  --plan-pro: #64d2ff;
+  --plan-max: #bf8bff;
+  --plan-ultra: #ff9f0a;
+  --plan-team: #5ee6b0;
   --accent-good: #32d158;
   --accent-bad: #ff453a;
   --track: rgb(255 255 255 / 22%);
@@ -640,6 +645,7 @@ small {
 #account-list li > .card {
   flex: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   width: 280px;
   padding: 8px 12px;
@@ -671,6 +677,14 @@ small {
   width: 280px;
 }
 
+#alert[data-kind='account'] {
+  color: var(--text);
+}
+
+.claude {
+  color: var(--claude);
+}
+
 #account-list li:not([data-dragged]) {
   transition: transform var(--fade);
 }
@@ -684,31 +698,6 @@ small {
 
 #account-list li[data-dragged] > .card {
   cursor: grabbing;
-}
-
-#open-accounts {
-  position: relative;
-}
-
-#open-accounts[data-level='ok']::after,
-#open-accounts[data-level='warning']::after,
-#open-accounts[data-level='critical']::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent-good);
-}
-
-#open-accounts[data-level='warning']::after {
-  background: var(--accent-warning);
-}
-
-#open-accounts[data-level='critical']::after {
-  background: var(--accent-bad);
 }
 
 #account-list li {
@@ -742,8 +731,101 @@ small {
   opacity: 0.45;
 }
 
-.account em {
-  margin-right: 56px;
+.account:first-child {
+  min-height: 22px;
+  padding-right: 80px;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.identity em {
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--accent-good);
+  color: var(--on-battery);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.plan {
+  flex: none;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--plan, var(--button));
+  color: var(--on-battery);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.plan[data-tier=''] {
+  color: var(--text);
+}
+
+.plan[data-tier='free'] {
+  --plan: var(--plan-free);
+}
+
+.plan[data-tier='pro'] {
+  --plan: var(--plan-pro);
+}
+
+.plan[data-tier='max'] {
+  --plan: var(--plan-max);
+}
+
+.plan[data-tier='ultra'] {
+  --plan: var(--plan-ultra);
+}
+
+.plan[data-tier='team'] {
+  --plan: var(--plan-team);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--button);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.name-row {
+  display: flex;
+  gap: 6px;
+}
+
+#name-field {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--button);
+  color: var(--text);
+  font: inherit;
+}
+
+#name-field:invalid {
+  border-color: var(--accent-bad);
+}
+
+#name-save {
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--accent-good);
+  color: var(--on-battery);
+  font-weight: 700;
 }
 
 #account-list .tool[data-armed] {
@@ -812,45 +894,6 @@ small {
   color: var(--on-battery);
 }
 
-#alias-list {
-  display: grid;
-  gap: 4px;
-}
-
-#alias-list label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-#alias-list label span {
-  width: 90px;
-  font-size: 11px;
-}
-
-#alias-list input {
-  flex: 1;
-  min-width: 0;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--button);
-  color: var(--text);
-  font: inherit;
-}
-
-#alias-list input:invalid {
-  border-color: var(--accent-bad);
-}
-
-#alert[data-kind='account'] {
-  color: var(--text);
-}
-
-.claude {
-  color: var(--claude);
-}
-
 .account,
 .quota {
   display: flex;
@@ -861,17 +904,6 @@ small {
 .account {
   margin-bottom: 3px;
   line-height: 18px;
-}
-
-.account em {
-  margin-left: auto;
-  padding: 0 7px;
-  border-radius: 9px;
-  background: var(--accent-good);
-  color: var(--on-battery);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 700;
 }
 
 .quota {
