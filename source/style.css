@@ -1,0 +1,42 @@
+:root {
+  --background: rgb(22 22 26 / 82%);
+  --border: rgb(255 255 255 / 10%);
+  --text: #f2f2f5;
+  --label: #a9a9b4;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.topbar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  margin: 4px 6px 0;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--text);
+  font: 13px/1 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  user-select: none;
+  cursor: default;
+}
+
+.readings {
+  display: flex;
+  gap: 18px;
+}
+
+.label {
+  color: var(--label);
+}

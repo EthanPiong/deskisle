@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src data:"
+    />
+    <title>my-topbar</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <main class="topbar">
+      <time id="clock"></time>
+      <div class="readings">
+        <span><span class="label">CPU</span> <span id="cpu">--</span></span>
+        <span><span class="label">内存</span> <span id="memory">--</span></span>
+        <span><span class="label">网络</span> <span id="network">--</span></span>
+        <span id="battery-group"><span class="label">电量</span> <span id="battery">--</span></span>
+      </div>
+    </main>
+  </body>
+</html>
