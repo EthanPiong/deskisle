@@ -1,0 +1,18 @@
+{
+  "name": "my-topbar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "zebar": "3.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc"
+  }
+}
