@@ -487,7 +487,8 @@ async function readAccounts(): Promise<void> {
 }
 
 async function refreshAccounts(): Promise<void> {
-  showText('account-status', text.loadingAccounts);
+  // A line that comes and goes would change the target height while the panel is still opening.
+  showText('account-status', accounts.length > 0 ? '' : text.loadingAccounts);
   try {
     await readAccounts();
     showText('account-status', '');
