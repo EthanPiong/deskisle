@@ -35,3 +35,6 @@ export function parseCountdown(saved: string | null): Countdown | null {
     return null;
   }
 }
+export function adjustMinutes(minutes: number, deltaY: number): number {
+  return Math.min(Math.max(minutes - Math.sign(deltaY), 1), 180);
+}

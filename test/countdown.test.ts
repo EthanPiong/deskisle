@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatRemaining, parseCountdown, pauseCountdown, remainingTime, resumeCountdown, startCountdown } from '../source/countdown.ts';
+import { adjustMinutes, formatRemaining, parseCountdown, pauseCountdown, remainingTime, resumeCountdown, startCountdown } from '../source/countdown.ts';
 
 const MINUTE = 60_000;
 
@@ -43,4 +43,12 @@ test('missing or damaged saved countdowns are ignored', () => {
   for (const saved of [null, '', '{', 'null', '5', '{}', '{"endsAt":"x","remaining":1}', '{"endsAt":null}', '{"endsAt":null,"remaining":-1}']) {
     assert.equal(parseCountdown(saved), null, String(saved));
   }
+});
+
+test('scrolling up adds a minute, down takes one, within 1 to 180', () => {
+  assert.equal(adjustMinutes(60, -100), 61);
+  assert.equal(adjustMinutes(60, 100), 59);
+  assert.equal(adjustMinutes(60, 0), 60);
+  assert.equal(adjustMinutes(1, 100), 1);
+  assert.equal(adjustMinutes(180, -100), 180);
 });

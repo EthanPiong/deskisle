@@ -23,6 +23,7 @@
   --icon-size: 16px;
   --gap: 12px;
   --fade: 160ms;
+  --slide: 320ms;
 }
 
 html {
@@ -306,6 +307,52 @@ small {
   background: var(--button);
   font-size: 12px;
   font-weight: 600;
+}
+
+#countdown-choices .custom {
+  gap: 2px;
+  width: 46px;
+  border: 1px dashed var(--text-faint);
+  cursor: ns-resize;
+}
+
+#countdown-choices .custom::after {
+  content: '↕';
+  color: var(--text-faint);
+}
+
+#countdown[data-countdown='none'] > .icon {
+  display: none;
+}
+
+/* Wipes in from the left and back out to the left. */
+#countdown {
+  opacity: 1;
+  clip-path: inset(0 100% 0 0);
+  transform: translateX(-32px);
+  transition:
+    clip-path var(--slide) ease,
+    transform var(--slide) ease,
+    visibility var(--slide);
+}
+
+#island[data-from='countdown'] #summary[data-active] {
+  transition-delay: calc(var(--slide) - var(--fade) / 2);
+}
+
+.panel .back {
+  color: var(--text);
+}
+
+#countdown[data-active] {
+  clip-path: inset(0);
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #countdown {
+    transition: none;
+  }
 }
 
 #countdown-choices button:hover {

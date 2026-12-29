@@ -17,6 +17,7 @@ export const text = {
   forgetSite: (host: string) => `Remove ${host} from the list`,
   minutes: 'min',
   minutesButton: (minutes: number) => `Timer for ${minutes} minutes`,
+  customButton: (minutes: number) => `Custom timer, ${minutes} minutes, scroll to change`,
   pause: 'Pause',
   resume: 'Resume',
   cancel: 'Cancel',
@@ -30,6 +31,6 @@ export const text = {
   projectRunning: (running: number, total: number) => `${running}/${total} running`,
   ungrouped: 'No project',
   back: 'Back',
-  projects: 'Projects',
+  docker: 'Docker',
   notifications: 'Notifications',
 };

@@ -2,6 +2,7 @@ import { cursorPosition } from '@tauri-apps/api/window';
 import { createProviderGroup, currentWidget, shellExec, shellSpawn } from 'zebar';
 import { findAlert, formatSong, groupContainers, parseContainers, type Container, type ContainerGroup } from './activities.ts';
 import {
+  adjustMinutes,
   formatRemaining,
   parseCountdown,
   pauseCountdown,
@@ -31,7 +32,9 @@ type Panel = 'music' | 'countdown' | 'containers' | 'inbox' | 'sites';
 type Notice = 'alert' | 'song' | 'message' | 'ask';
 type Face = 'summary' | Panel | Notice;
 
-const COUNTDOWN_MINUTES = [5, 15, 25, 45, 60];
+const COUNTDOWN_MINUTES = [5, 15, 25, 45];
+// A mouse notch is about 100 and a touchpad sends many small steps.
+const SCROLL_PER_MINUTE = 50;
 const COUNTDOWN_KEY = 'countdown';
 const LARGEST_CONTAINER_LIST = 6;
 const SITES_KEY = 'sites';
@@ -96,6 +99,7 @@ function reportError(error: unknown): void {
 }
 
 async function showFace(next: Face, isAnimated: boolean): Promise<void> {
+  island.dataset.from = face;
   face = next;
   for (const element of island.querySelectorAll<HTMLElement>('.face')) element.toggleAttribute('data-active', element.id === next);
   const { offsetWidth, offsetHeight } = getElement(next);
@@ -243,7 +247,7 @@ function showContainerList(): void {
   const groups = groupContainers(containers);
   const selected = groups.find(group => group.project === selectedProject);
   if (!selected) selectedProject = null;
-  showText('containers-heading', selected ? selected.project || text.ungrouped : text.projects);
+  showText('containers-heading', selected ? selected.project || text.ungrouped : text.docker);
   const entries = selected ? selected.containers : groups;
   const rows = selected
     ? selected.containers.slice(0, LARGEST_CONTAINER_LIST).map(createContainerRow)
@@ -390,6 +394,33 @@ function onClick(id: string, action: () => void): void {
   getElement(id).addEventListener('click', action);
 }
 
+function createCustomChoice(createChoice: (minutes: () => number) => HTMLButtonElement): HTMLButtonElement {
+  let customMinutes = 60;
+  let scrolled = 0;
+  const button = createChoice(() => customMinutes);
+  button.className = 'custom';
+  const change = (deltaY: number) => {
+    customMinutes = adjustMinutes(customMinutes, deltaY);
+    button.textContent = String(customMinutes);
+    button.title = text.customButton(customMinutes);
+    button.ariaLabel = button.title;
+  };
+  button.addEventListener('wheel', event => {
+    event.preventDefault();
+    scrolled += event.deltaY;
+    if (Math.abs(scrolled) < SCROLL_PER_MINUTE) return;
+    change(scrolled);
+    scrolled = 0;
+  });
+  button.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    change(event.key === 'ArrowUp' ? -1 : 1);
+  });
+  change(0);
+  return button;
+}
+
 function setUpControls(): void {
   onClick('open-music', () => openPanel('music'));
   onClick('open-countdown', () => openPanel('countdown'));
@@ -424,17 +455,22 @@ function setUpControls(): void {
     const change = countdown.endsAt === null ? resumeCountdown : pauseCountdown;
     setCountdown(change(countdown, Date.now()));
   });
-  const choices = COUNTDOWN_MINUTES.map(minutes => {
+  const createChoice = (minutes: () => number) => {
     const button = document.createElement('button');
-    button.textContent = String(minutes);
-    button.ariaLabel = text.minutesButton(minutes);
+    button.type = 'button';
     button.addEventListener('click', () => {
-      setCountdown(startCountdown(minutes, Date.now()));
+      setCountdown(startCountdown(minutes(), Date.now()));
       panel = null;
     });
     return button;
+  };
+  const choices = COUNTDOWN_MINUTES.map(minutes => {
+    const button = createChoice(() => minutes);
+    button.textContent = String(minutes);
+    button.ariaLabel = text.minutesButton(minutes);
+    return button;
   });
-  getElement('countdown-choices').replaceChildren(...choices);
+  getElement('countdown-choices').replaceChildren(...choices, createCustomChoice(createChoice));
   for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers']) describe(`${id}-back`, text.back);
   showText('inbox-heading', text.notifications);
   showText('ask-text', text.wantsToNotify);
