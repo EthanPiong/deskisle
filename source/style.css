@@ -654,9 +654,13 @@ small {
   opacity: 1;
 }
 
+#account-list li > .card {
+  touch-action: none;
+}
+
 #account-list li > [aria-current='true'] {
   border-color: var(--accent-good);
-  cursor: default;
+  cursor: grab;
 }
 
 #account-list button:disabled {
@@ -664,22 +668,22 @@ small {
 }
 
 #account-list li {
-  width: 310px;
-  gap: 6px;
+  width: 280px;
 }
 
-#account-list li > .up {
-  flex: none;
-  display: flex;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
+#account-list li:not([data-dragged]) {
+  transition: transform var(--fade);
+}
+
+#account-list li[data-dragged] {
+  position: relative;
+  z-index: 1;
   border-radius: 12px;
+  background: var(--background);
 }
 
-#account-list .up[data-first] {
-  visibility: hidden;
+#account-list li[data-dragged] > .card {
+  cursor: grabbing;
 }
 
 #auto-label {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { maskEmail, moveUp, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck } from '../source/accounts.ts';
+import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck } from '../source/accounts.ts';
 
 const usage = (pct: number, countdown: string) => ({ pct, countdown });
 
@@ -44,10 +44,12 @@ test('accounts follow the saved order, new ones go last and removed ones drop ou
   for (const saved of [null, 'x', {}, []]) assert.deepEqual(numbers(saved), [1, 2, 3]);
 });
 
-test('moving up swaps with the one above and the first stays', () => {
-  assert.deepEqual(moveUp([1, 2, 3], 3), [1, 3, 2]);
-  assert.deepEqual(moveUp([1, 2, 3], 1), [1, 2, 3]);
-  assert.deepEqual(moveUp([1, 2, 3], 9), [1, 2, 3]);
+test('a dragged account lands where it is dropped', () => {
+  assert.deepEqual(moveTo([1, 2, 3], 3, 0), [3, 1, 2]);
+  assert.deepEqual(moveTo([1, 2, 3], 1, 2), [2, 3, 1]);
+  assert.deepEqual(moveTo([1, 2, 3], 2, 9), [1, 3, 2]);
+  assert.deepEqual(moveTo([1, 2, 3], 2, -1), [2, 1, 3]);
+  assert.deepEqual(moveTo([1, 2, 3], 9, 0), [1, 2, 3]);
 });
 
 test('the first account gets the highest tier', () => {

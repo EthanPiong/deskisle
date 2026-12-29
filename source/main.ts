@@ -14,7 +14,7 @@ import {
 import { filterPorts, groupPorts, readPorts, type Port, type PortEntry } from './ports.ts';
 import {
   maskEmail,
-  moveUp,
+  moveTo,
   orderAccounts,
   parseAccounts,
   priorityTiers,
@@ -53,6 +53,7 @@ const LARGEST_CONTAINER_LIST = 6;
 const SITES_KEY = 'sites';
 const AUTO_SWITCH_KEY = 'autoSwitch';
 const ACCOUNT_ORDER_KEY = 'accountOrder';
+const DRAG_DISTANCE = 6;
 const LARGEST_INBOX = 5;
 const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000 };
 const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, alert: 3 };
@@ -459,24 +460,82 @@ async function savePriorities(): Promise<void> {
   }
 }
 
-async function raisePriority(number: number): Promise<void> {
-  const order = moveUp(accounts.map(account => account.number), number);
+let isDragging = false;
+
+async function placeAccount(number: number, index: number): Promise<void> {
+  const current = accounts.map(account => account.number);
+  const order = moveTo(current, number, index);
+  if (order.join() === current.join()) return;
   localStorage.setItem(ACCOUNT_ORDER_KEY, JSON.stringify(order));
   accounts = orderAccounts(accounts, order);
   showAccounts();
   await savePriorities();
 }
 
-function createUpButton(number: number): HTMLButtonElement {
-  const button = createElement('button', '');
-  button.type = 'button';
-  button.className = 'back up';
-  button.append((getElement('up-icon') as HTMLTemplateElement).content.cloneNode(true));
-  button.title = text.higherPriority(number);
-  button.ariaLabel = button.title;
-  button.toggleAttribute('data-first', accounts[0]?.number === number);
-  button.addEventListener('click', () => raisePriority(number).catch(reportError));
-  return button;
+// Pointer events, because the window takes over the browser's own drag and drop.
+function makeDraggable(row: HTMLLIElement, card: HTMLButtonElement, number: number): void {
+  let startY = 0;
+  let isMoved = false;
+  let target = 0;
+  // Where everything stood when the drag began, as the rows move while it goes on.
+  let rest = { from: 0, others: [] as HTMLElement[], middles: [] as number[], step: 0, up: 0, down: 0 };
+  const measure = () => {
+    const list = getElement('account-list');
+    const rows = [...list.children] as HTMLElement[];
+    const others = rows.filter(other => other !== row);
+    const box = row.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    rest = {
+      from: rows.indexOf(row),
+      others,
+      middles: others.map(other => other.getBoundingClientRect().top + other.getBoundingClientRect().height / 2),
+      step: box.height + parseFloat(getComputedStyle(list).rowGap),
+      up: bounds.top - box.top,
+      down: bounds.bottom - box.bottom,
+    };
+  };
+  const settle = () => {
+    for (const other of [row, ...rest.others]) other.style.transform = '';
+    row.removeAttribute('data-dragged');
+    isDragging = false;
+  };
+  card.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    startY = event.clientY;
+    isMoved = false;
+    card.setPointerCapture(event.pointerId);
+    measure();
+  });
+  card.addEventListener('pointermove', event => {
+    if (!card.hasPointerCapture(event.pointerId)) return;
+    if (!isMoved && Math.abs(event.clientY - startY) < DRAG_DISTANCE) return;
+    isMoved = isDragging = true;
+    row.dataset.dragged = '';
+    const offset = Math.min(Math.max(event.clientY - startY, rest.up), rest.down);
+    row.style.transform = `translateY(${offset}px)`;
+    target = rest.middles.filter(middle => event.clientY > middle).length;
+    rest.others.forEach((other, index) => {
+      // A card between the old and the new place steps aside.
+      const shift = index < rest.from && index >= target ? rest.step : index >= rest.from && index < target ? -rest.step : 0;
+      other.style.transform = `translateY(${shift}px)`;
+    });
+  });
+  card.addEventListener('pointerup', () => {
+    if (!isMoved) return;
+    settle();
+    placeAccount(number, target).catch(reportError);
+  });
+  card.addEventListener('pointercancel', settle);
+  card.addEventListener('click', event => {
+    if (isMoved) event.stopImmediatePropagation();
+    isMoved = false;
+  });
+  card.addEventListener('keydown', event => {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    const index = accounts.findIndex(account => account.number === number);
+    placeAccount(number, index + (event.key === 'ArrowUp' ? -1 : 1)).catch(reportError);
+  });
 }
 
 async function checkAutoSwitch(): Promise<void> {
@@ -542,6 +601,9 @@ function createAccountRow({ number, email, alias, isActive, fiveHour, sevenDay }
   const head = createElement('div', '');
   head.className = 'account';
   head.append(createElement('span', alias ? `${alias} · ${maskEmail(email)}` : maskEmail(email)), createElement('small', `#${number}`));
+  const row = document.createElement('li');
+  makeDraggable(row, button, number);
+  button.title = text.dragHint;
   if (isActive) {
     const badge = createElement('em', text.activeAccount);
     head.append(badge);
@@ -551,12 +613,13 @@ function createAccountRow({ number, email, alias, isActive, fiveHour, sevenDay }
     sevenDay && createQuota(text.sevenDays, sevenDay),
   ].filter(quota => quota !== null);
   button.append(head, ...(quotas.length > 0 ? quotas : [createElement('small', text.noUsage)]));
-  const row = document.createElement('li');
-  row.append(button, createUpButton(number));
+  row.append(button);
   return row;
 }
 
 function showAccounts(): void {
+  // Rebuilding the rows would drop the one being dragged.
+  if (isDragging) return;
   showText('account-count', accounts.length > 0 ? String(accounts.length) : '');
   describe('open-accounts', text.accountCount(accounts.length));
   getElement('account-list').replaceChildren(...accounts.map(createAccountRow));

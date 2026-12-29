@@ -34,7 +34,7 @@ export const text = {
   accounts: 'Claude accounts',
   autoSwitch: 'Auto switch',
   autoSwitchHint: 'Change account by itself when the limit is near',
-  higherPriority: (number: number) => `Raise the priority of account #${number}`,
+  dragHint: 'Drag up or down to set the priority (Alt + arrow keys)',
   switchedTo: (name: string) => `Switched to ${name}`,
   allAccountsFull: 'Every Claude account is near its limit',
   autoFailed: 'Auto switch could not check. Run cswap in a terminal to see why.',

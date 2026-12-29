@@ -51,10 +51,10 @@ export function orderAccounts<Entry extends { number: number }>(accounts: Entry[
   return [...accounts].sort((first, second) => rank(first) - rank(second));
 }
 
-export function moveUp(order: number[], number: number): number[] {
-  const index = order.indexOf(number);
-  if (index <= 0) return order;
-  return order.toSpliced(index - 1, 2, number, order[index - 1]!);
+export function moveTo(order: number[], number: number, index: number): number[] {
+  if (!order.includes(number)) return order;
+  const others = order.filter(other => other !== number);
+  return others.toSpliced(Math.max(index, 0), 0, number);
 }
 
 export function priorityTiers(order: number[]): [number: number, tier: number][] {
