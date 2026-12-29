@@ -5,11 +5,12 @@ using System.Threading;
 
 // Prints "desktop" or "app" whenever it changes: is the desktop in view on the main screen, or is an app window open there?
 // Reads window classes and positions only, never titles or contents. Ends when the program that started it ends.
-// Also prints "quiet" or "loud" when Do Not Disturb changes, and one JSON line for each new browser notification.
+// Also prints "quiet" or "loud" when Do Not Disturb changes, and one JSON line for each new browser notification, and the listening ports when they change.
 static class DesktopWatch
 {
     const int CheckInterval = 120;
     const int ChecksPerNotificationRead = 8;
+    const int ChecksPerPortRead = 40;
     static ulong quietMode = 0x0D83063EA3BF1C75;
     const int ExtendedStyle = -20;
     const int ClickThrough = 0x20;
@@ -78,12 +79,22 @@ static class DesktopWatch
 
         bool? shown = null, quiet = null;
         var notifications = new BrowserNotifications();
-        string lastProblem = null;
+        string lastProblem = null, lastPorts = null;
         for (int check = 0; ; check++)
         {
             bool isDesktopInView = IsDesktopInView();
             if (shown != isDesktopInView) Console.Out.WriteLine(isDesktopInView ? "desktop" : "app");
             shown = isDesktopInView;
+            if (check % ChecksPerPortRead == 0)
+            {
+                try
+                {
+                    string ports = ListeningPorts.Describe();
+                    if (ports != lastPorts) Console.Out.WriteLine(ports);
+                    lastPorts = ports;
+                }
+                catch (InvalidOperationException problem) { Console.Error.WriteLine(problem.Message); }
+            }
             if (check % ChecksPerNotificationRead == 0)
             {
                 bool isQuiet = IsQuiet();

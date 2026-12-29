@@ -32,7 +32,7 @@
           },
           {
             "program": "docker.exe",
-            "argsRegex": "^ps --all --format \\{\\{\\.Names\\}\\}\\t\\{\\{\\.State\\}\\}\\t\\{\\{\\.Label \"com\\.docker\\.compose\\.project\"\\}\\}$"
+            "argsRegex": "^ps --all --format \\{\\{\\.Names\\}\\}\\t\\{\\{\\.State\\}\\}\\t\\{\\{\\.Label \"com\\.docker\\.compose\\.project\"\\}\\}\\t\\{\\{\\.Ports\\}\\}$"
           }
         ]
       },
@@ -42,7 +42,7 @@
           "anchor": "top_center",
           "offsetX": "0px",
           "offsetY": "-100px",
-          "width": "620px",
+          "width": "680px",
           "height": "52px",
           "monitorSelection": {
             "type": "primary"

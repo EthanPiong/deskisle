@@ -31,6 +31,11 @@ export const text = {
   projectRunning: (running: number, total: number) => `${running}/${total} running`,
   ungrouped: 'No project',
   back: 'Back',
+  ports: 'Ports',
+  openPorts: (count: number) => `${count} ports in use`,
+  onNetwork: 'LAN',
+  onNetworkHint: 'Listening on the network, not only on this PC',
+  systemPorts: (count: number) => `System (${count})`,
   docker: 'Docker',
   notifications: 'Notifications',
 };

@@ -33,10 +33,10 @@ test('missing readings never cause an alert', () => {
 });
 
 test('containers are listed with the running ones first', () => {
-  assert.deepEqual(parseContainers('api\texited\tshop\r\npostgres\trunning\tshop\nredis\trunning\t\n'), [
-    { name: 'postgres', state: 'running', project: 'shop' },
-    { name: 'redis', state: 'running', project: '' },
-    { name: 'api', state: 'exited', project: 'shop' },
+  assert.deepEqual(parseContainers('api\texited\tshop\r\npostgres\trunning\tshop\t0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp, 0.0.0.0:8000-8002->8000-8002/tcp, 9000/tcp\nredis\trunning\t\n'), [
+    { name: 'postgres', state: 'running', project: 'shop', ports: [5433, 8000, 8001, 8002] },
+    { name: 'redis', state: 'running', project: '', ports: [] },
+    { name: 'api', state: 'exited', project: 'shop', ports: [] },
   ]);
 });
 

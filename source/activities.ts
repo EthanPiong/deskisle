@@ -7,6 +7,7 @@ export interface Container {
   name: string;
   state: string;
   project: string;
+  ports: number[];
 }
 
 export interface ContainerGroup {
@@ -21,10 +22,17 @@ export function findAlert(previous: SystemReadings, current: SystemReadings): Al
   return previous.battery && !isLow(previous) && isLow(current) ? 'battery-low' : null;
 }
 
+function parsePublishedPorts(published: string): number[] {
+  const ports = [...published.matchAll(/:(\d+)(?:-(\d+))?->/g)].flatMap(([, first, last = first]) =>
+    Array.from({ length: Number(last) - Number(first) + 1 }, (_, offset) => Number(first) + offset),
+  );
+  return [...new Set(ports)];
+}
+
 export function parseContainers(output: string): Container[] {
   const containers = output.split(/\r?\n/).flatMap(line => {
-    const [name, state, project = ''] = line.split('\t');
-    return name && state ? [{ name, state, project }] : [];
+    const [name, state, project = '', published = ''] = line.split('\t');
+    return name && state ? [{ name, state, project, ports: parsePublishedPorts(published) }] : [];
   });
   return containers.sort((first, second) => Number(second.state === 'running') - Number(first.state === 'running'));
 }

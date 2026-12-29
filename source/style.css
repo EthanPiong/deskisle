@@ -572,6 +572,42 @@ small {
 }
 
 .list-panel ul:empty,
+#port-list {
+  max-height: 220px;
+  margin-right: -10px;
+  padding-right: 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+
+#port-list li {
+  width: 250px;
+}
+
+#port-list b {
+  width: 40px;
+}
+
+#port-list small {
+  margin-left: auto;
+  color: var(--accent-countdown);
+}
+
+.back-like {
+  align-self: flex-start;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 11px;
+  background: var(--button);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.back-like:hover {
+  background: var(--button-pointed);
+}
+
 #container-more:empty {
   display: none;
 }

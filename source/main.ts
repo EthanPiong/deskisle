@@ -11,6 +11,7 @@ import {
   startCountdown,
   type Countdown,
 } from './countdown.ts';
+import { groupPorts, readPorts, type Port, type PortEntry } from './ports.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
   decideSite,
@@ -28,7 +29,7 @@ import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 
 declare const DOCKER_PROGRAM: string;
 
-type Panel = 'music' | 'countdown' | 'containers' | 'inbox' | 'sites';
+type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'inbox' | 'sites';
 type Notice = 'alert' | 'song' | 'message' | 'ask';
 type Face = 'summary' | Panel | Notice;
 
@@ -257,6 +258,35 @@ function showContainerList(): void {
   showText('container-more', hiddenCount > 0 ? text.moreContainers(hiddenCount) : '');
 }
 
+let ports: Port[] = [];
+let isSystemShown = false;
+
+function createPortRow({ port, name, isOnNetwork }: PortEntry): HTMLLIElement {
+  const row = document.createElement('li');
+  const program = createElement('span', name);
+  program.title = name;
+  row.append(createElement('b', String(port)), program);
+  if (isOnNetwork) {
+    const tag = createElement('small', text.onNetwork);
+    tag.title = text.onNetworkHint;
+    row.append(tag);
+  }
+  return row;
+}
+
+function showPorts(): void {
+  const { own, system } = groupPorts(ports, containers);
+  getElement('open-ports').hidden = own.length === 0;
+  if (own.length === 0 && panel === 'ports') panel = null;
+  showText('port-count', String(own.length));
+  describe('open-ports', text.openPorts(own.length));
+  getElement('port-list').replaceChildren(...(isSystemShown ? [...own, ...system] : own).map(createPortRow));
+  const toggle = getElement('system-ports');
+  toggle.hidden = system.length === 0;
+  toggle.ariaExpanded = String(isSystemShown);
+  showText('system-ports', text.systemPorts(system.length));
+}
+
 function showContainers(next: Container[]): void {
   const isChanged = JSON.stringify(next) !== JSON.stringify(containers);
   containers = next;
@@ -265,11 +295,14 @@ function showContainers(next: Container[]): void {
   if (running === 0 && panel === 'containers') panel = null;
   showText('container-count', String(running));
   describe('open-containers', text.containers(running));
-  if (isChanged) showContainerList();
+  if (isChanged) {
+    showContainerList();
+    showPorts();
+  }
 }
 
 async function readContainers(): Promise<void> {
-  const result = await shellExec(DOCKER_PROGRAM, ['ps', '--all', '--format', '{{.Names}}\t{{.State}}\t{{.Label "com.docker.compose.project"}}']);
+  const result = await shellExec(DOCKER_PROGRAM, ['ps', '--all', '--format', '{{.Names}}\t{{.State}}\t{{.Label "com.docker.compose.project"}}\t{{.Ports}}']);
   showContainers(result.code === 0 ? parseContainers(result.stdout) : []);
 }
 
@@ -370,6 +403,12 @@ function readWatcher(output: string): void {
   if (output === 'desktop' || output === 'app') isDesktopInView = output === 'desktop';
   else if (output === 'quiet' || output === 'loud') isQuiet = output === 'quiet';
   else {
+    const listening = readPorts(output);
+    if (listening) {
+      ports = listening;
+      showPorts();
+      return;
+    }
     const notification = readNotification(output);
     if (notification) receive(notification);
   }
@@ -428,7 +467,16 @@ function setUpControls(): void {
     selectProject(null);
     openPanel('containers');
   });
-  for (const id of ['music', 'countdown', 'inbox', 'sites']) onClick(`${id}-back`, () => (panel = null));
+  for (const id of ['music', 'countdown', 'inbox', 'sites', 'ports']) onClick(`${id}-back`, () => (panel = null));
+  onClick('open-ports', () => {
+    isSystemShown = false;
+    showPorts();
+    openPanel('ports');
+  });
+  onClick('system-ports', () => {
+    isSystemShown = !isSystemShown;
+    showPorts();
+  });
   onClick('containers-back', () => {
     if (selectedProject === null) panel = null;
     else selectProject(null);
@@ -471,8 +519,9 @@ function setUpControls(): void {
     return button;
   });
   getElement('countdown-choices').replaceChildren(...choices, createCustomChoice(createChoice));
-  for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers']) describe(`${id}-back`, text.back);
+  for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers', 'ports']) describe(`${id}-back`, text.back);
   showText('inbox-heading', text.notifications);
+  showText('ports-heading', text.ports);
   showText('ask-text', text.wantsToNotify);
   showText('ask-allow', text.allow);
   showText('ask-block', text.block);
