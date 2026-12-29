@@ -821,8 +821,6 @@ small {
 }
 
 #name-save {
-  height: 28px;
-  text-align: center;
   padding: 0 14px;
   border-radius: 8px;
   background: var(--accent-good);

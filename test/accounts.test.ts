@@ -99,13 +99,13 @@ test('the plan is read and sorted into a tier', () => {
   assert.deepEqual(['Free', 'Pro', 'Max 5x', 'Ultra', 'Team', 'Enterprise', 'default_x', ''].map(planTier), ['free', 'pro', 'max', 'ultra', 'team', 'team', '', '']);
 });
 
-test('saved button choices are read and anything odd is ignored', () => {
-  assert.deepEqual(readHiddenTools('{"2":["remote","pause","rm"],"3":5}'), { 2: ['remote', 'pause'] });
-  for (const saved of [null, '', 'x', '[]', 'null']) assert.deepEqual(readHiddenTools(saved), {}, String(saved));
+test('saved button choices are read, and an older or odd value hides nothing', () => {
+  assert.deepEqual(readHiddenTools('["pause","rm","remote"]'), ['remote', 'pause']);
+  for (const saved of [null, '', 'x', '{"2":["remote"]}', 'null', '5']) assert.deepEqual(readHiddenTools(saved), [], String(saved));
 });
 
 test('a hidden button stays hidden, except the one that resumes a paused account', () => {
-  assert.deepEqual(cardTools(undefined, false), ['remote', 'pause']);
+  assert.deepEqual(cardTools([], false), ['remote', 'pause']);
   assert.deepEqual(cardTools(['remote', 'pause'], false), []);
   assert.deepEqual(cardTools(['remote', 'pause'], true), ['pause']);
 });

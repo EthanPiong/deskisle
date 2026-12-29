@@ -649,7 +649,6 @@ async function editName({ number, email, alias }: Account): Promise<void> {
   showText('name-email', `${maskEmail(email)} #${number}`);
   getNameField().value = alias;
   getNameField().setCustomValidity('');
-  for (const tool of TOOLS) getElement(`show-${tool}`).ariaChecked = String(!hiddenTools[number]?.includes(tool));
   openPanel('account-name');
 }
 
@@ -658,8 +657,6 @@ async function saveName(): Promise<void> {
   const command = aliasArguments(editedAccount, getNameField().value);
   getNameField().setCustomValidity(command ? '' : text.nameRefused);
   if (!command) return;
-  hiddenTools = { ...hiddenTools, [editedAccount]: TOOLS.filter(tool => getElement(`show-${tool}`).ariaChecked !== 'true') };
-  localStorage.setItem(HIDDEN_TOOLS_KEY, JSON.stringify(hiddenTools));
   const result = await shellExec(CSWAP_PROGRAM, command);
   // Taking away a name that was never set is not a failure worth a notice.
   if (result.code !== 0 && command[2] !== '--unset') showAlert('account', text.accountChangeFailed);
@@ -782,7 +779,7 @@ function createAccountRow(account: Account): HTMLLIElement {
   button.append(head, identity, ...(quotas.length > 0 ? quotas : [createElement('small', text.noUsage)]));
   const tools = createElement('div', '');
   tools.className = 'tools';
-  const shown = cardTools(hiddenTools[number], isDisabled);
+  const shown = cardTools(hiddenTools, isDisabled);
   tools.append(createTool('edit-icon', text.editAccount(number), () => editName(account)));
   if (shown.includes('remote')) tools.append(createRemoteTool(number));
   if (shown.includes('pause')) {
@@ -932,8 +929,10 @@ function setUpControls(): void {
   onClick('account-name-back', () => openPanel('accounts'));
   for (const tool of TOOLS) {
     onClick(`show-${tool}`, () => {
-      const toggle = getElement(`show-${tool}`);
-      toggle.ariaChecked = String(toggle.ariaChecked !== 'true');
+      hiddenTools = hiddenTools.includes(tool) ? hiddenTools.filter(other => other !== tool) : [...hiddenTools, tool];
+      localStorage.setItem(HIDDEN_TOOLS_KEY, JSON.stringify(hiddenTools));
+      getElement(`show-${tool}`).ariaChecked = String(!hiddenTools.includes(tool));
+      showAccounts();
     });
   }
   onClick('name-save', () => saveName().catch(reportError));
@@ -1002,6 +1001,7 @@ function setUpControls(): void {
   for (const tool of TOOLS) {
     showText(`show-${tool}-label`, text.toolButtons[tool]);
     describe(`show-${tool}`, text.toolButtons[tool]);
+    getElement(`show-${tool}`).ariaChecked = String(!hiddenTools.includes(tool));
   }
   describe('name-field', text.accountName);
   getElement('threshold-choices').replaceChildren(

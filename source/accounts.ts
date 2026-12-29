@@ -100,18 +100,16 @@ export function planTier(plan: string): 'free' | 'pro' | 'max' | 'ultra' | 'team
 export const TOOLS = ['remote', 'pause'] as const;
 export type Tool = (typeof TOOLS)[number];
 
-export function readHiddenTools(saved: string | null): Record<number, Tool[]> {
+export function readHiddenTools(saved: string | null): Tool[] {
   try {
-    const entries = Object.entries(JSON.parse(saved ?? '{}') ?? {}).flatMap(([number, hidden]) =>
-      Array.isArray(hidden) ? [[number, TOOLS.filter(tool => hidden.includes(tool))] as const] : [],
-    );
-    return Object.fromEntries(entries);
+    const hidden = JSON.parse(saved ?? '[]');
+    return Array.isArray(hidden) ? TOOLS.filter(tool => hidden.includes(tool)) : [];
   } catch {
-    return {};
+    return [];
   }
 }
 
 // A paused account keeps its button, or there would be no way to resume it.
-export function cardTools(hidden: Tool[] | undefined, isDisabled: boolean): Tool[] {
-  return TOOLS.filter(tool => !hidden?.includes(tool) || (tool === 'pause' && isDisabled));
+export function cardTools(hidden: Tool[], isDisabled: boolean): Tool[] {
+  return TOOLS.filter(tool => !hidden.includes(tool) || (tool === 'pause' && isDisabled));
 }
