@@ -690,7 +690,9 @@ small {
   position: relative;
 }
 
-#open-accounts[data-level]:not([data-level=''])::after {
+#open-accounts[data-level='ok']::after,
+#open-accounts[data-level='warning']::after,
+#open-accounts[data-level='critical']::after {
   content: '';
   position: absolute;
   top: 3px;
@@ -795,9 +797,14 @@ small {
 }
 
 .choices button {
-  flex: 1;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
   height: 24px;
+  padding: 0;
   border-radius: 12px;
+  background: var(--button);
 }
 
 .choices [aria-pressed='true'] {
