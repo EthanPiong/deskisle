@@ -11,7 +11,7 @@ import {
   startCountdown,
   type Countdown,
 } from './countdown.ts';
-import { groupPorts, readPorts, type Port, type PortEntry } from './ports.ts';
+import { filterPorts, groupPorts, readPorts, type Port, type PortEntry } from './ports.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
   decideSite,
@@ -117,7 +117,9 @@ async function updateVisibility(): Promise<void> {
     if (notice?.kind === 'ask' && isPointedAt) notice.until = Math.max(notice.until, now + NOTICE_TIME.song);
     if (!isDesktopInView) hover = updateIsland(hover, cursor, area, now);
     if (panel && !notice) panelHover = updateIsland(panelHover, cursor, area, now);
-    if (!panelHover.raised) panel = null;
+    // Typing keeps the list open even when the mouse has moved away.
+    const isSearching = panel === 'ports' && document.hasFocus() && document.activeElement === getSearch();
+    if (!panelHover.raised && !isSearching) panel = null;
   }
   if (notice && now > notice.until) notice = null;
 
@@ -274,15 +276,22 @@ function createPortRow({ port, name, isOnNetwork }: PortEntry): HTMLLIElement {
   return row;
 }
 
+function getSearch(): HTMLInputElement {
+  return getElement('port-search') as HTMLInputElement;
+}
+
 function showPorts(): void {
   const { own, system } = groupPorts(ports, containers);
   getElement('open-ports').hidden = own.length === 0;
   if (own.length === 0 && panel === 'ports') panel = null;
   showText('port-count', String(own.length));
   describe('open-ports', text.openPorts(own.length));
-  getElement('port-list').replaceChildren(...(isSystemShown ? [...own, ...system] : own).map(createPortRow));
+  const query = getSearch().value.trim();
+  const listed = query ? filterPorts([...own, ...system], query) : isSystemShown ? [...own, ...system] : own;
+  getElement('port-list').replaceChildren(...listed.map(createPortRow));
+  showText('port-none', listed.length === 0 ? text.noMatches : '');
   const toggle = getElement('system-ports');
-  toggle.hidden = system.length === 0;
+  toggle.hidden = system.length === 0 || query !== '';
   toggle.ariaExpanded = String(isSystemShown);
   showText('system-ports', text.systemPorts(system.length));
 }
@@ -470,11 +479,20 @@ function setUpControls(): void {
   for (const id of ['music', 'countdown', 'inbox', 'sites', 'ports']) onClick(`${id}-back`, () => (panel = null));
   onClick('open-ports', () => {
     isSystemShown = false;
+    getSearch().value = '';
     showPorts();
     openPanel('ports');
   });
   onClick('system-ports', () => {
     isSystemShown = !isSystemShown;
+    showPorts();
+  });
+  getSearch().addEventListener('input', showPorts);
+  getSearch().addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    if (getSearch().value === '') panel = null;
+    getSearch().value = '';
     showPorts();
   });
   onClick('containers-back', () => {
@@ -522,6 +540,8 @@ function setUpControls(): void {
   for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers', 'ports']) describe(`${id}-back`, text.back);
   showText('inbox-heading', text.notifications);
   showText('ports-heading', text.ports);
+  getSearch().placeholder = text.searchPorts;
+  getSearch().ariaLabel = text.searchPorts;
   showText('ask-text', text.wantsToNotify);
   showText('ask-allow', text.allow);
   showText('ask-block', text.block);

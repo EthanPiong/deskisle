@@ -45,3 +45,8 @@ export function groupPorts(ports: Port[], containers: Pick<Container, 'name' | '
     sorted.filter(entry => entry.isWindows === isWindows).map(({ port, name, isOnNetwork }) => ({ port, name, isOnNetwork }));
   return { own: pick(false), system: pick(true) };
 }
+export function filterPorts(entries: PortEntry[], query: string): PortEntry[] {
+  // A Chinese input method puts apostrophes between the letters while they are being typed.
+  const wanted = query.replace(/['\s]/g, '').toLowerCase();
+  return entries.filter(({ port, name }) => name.toLowerCase().includes(wanted) || String(port).includes(wanted));
+}

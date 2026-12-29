@@ -33,6 +33,8 @@ export const text = {
   back: 'Back',
   ports: 'Ports',
   openPorts: (count: number) => `${count} ports in use`,
+  searchPorts: 'Search name or port',
+  noMatches: 'No matching port',
   onNetwork: 'LAN',
   onNetworkHint: 'Listening on the network, not only on this PC',
   systemPorts: (count: number) => `System (${count})`,

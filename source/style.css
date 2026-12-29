@@ -571,7 +571,33 @@ small {
   font-size: 15px;
 }
 
-.list-panel ul:empty,
+#port-search {
+  box-sizing: border-box;
+  width: 250px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  outline: none;
+  background: var(--button);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  user-select: text;
+}
+
+#port-search::placeholder {
+  color: var(--text-faint);
+}
+
+#port-search:focus {
+  border-color: var(--text-faint);
+}
+
+#port-none:empty {
+  display: none;
+}
+
 #port-list {
   max-height: 220px;
   margin-right: -10px;
@@ -608,6 +634,7 @@ small {
   background: var(--button-pointed);
 }
 
+.list-panel ul:empty,
 #container-more:empty {
   display: none;
 }
