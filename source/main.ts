@@ -14,6 +14,7 @@ import {
 import { filterPorts, groupPorts, readPorts, type Port, type PortEntry } from './ports.ts';
 import {
   maskEmail,
+  aliasArguments,
   moveTo,
   orderAccounts,
   parseAccounts,
@@ -59,6 +60,8 @@ const ACCOUNT_ORDER_KEY = 'accountOrder';
 const DRAG_DISTANCE = 6;
 const KEEP_GOING_SETTING = 'claude.disableAccountDialog';
 const LARGEST_INBOX = 5;
+const THRESHOLD_SETTING = 'autoswitch.threshold';
+const THRESHOLDS = [80, 90, 95];
 const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000 };
 const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, alert: 3 };
 
@@ -137,7 +140,7 @@ async function updateVisibility(): Promise<void> {
     if (!isDesktopInView) hover = updateIsland(hover, cursor, area, now);
     if (panel && !notice) panelHover = updateIsland(panelHover, cursor, area, now);
     // Typing keeps the list open even when the mouse has moved away.
-    const isSearching = panel === 'ports' && document.hasFocus() && document.activeElement === getSearch();
+    const isSearching = (panel === 'ports' || panel === 'account-settings') && document.hasFocus() && document.activeElement instanceof HTMLInputElement;
     if (!panelHover.raised && !isSearching) panel = null;
   }
   if (notice && now > notice.until) notice = null;
@@ -586,6 +589,42 @@ async function toggleKeepGoing(): Promise<void> {
   await readKeepGoing();
 }
 
+async function readThreshold(): Promise<void> {
+  const result = await shellExec(CSWAP_PROGRAM, ['config', 'get', THRESHOLD_SETTING]);
+  const percent = result.code === 0 ? Number.parseFloat(result.stdout) : null;
+  for (const button of getElement('threshold-choices').children) button.ariaPressed = String(Number(button.getAttribute('value')) === percent);
+}
+
+async function setThreshold(percent: number): Promise<void> {
+  const result = await shellExec(CSWAP_PROGRAM, ['config', 'set', THRESHOLD_SETTING, String(percent)]);
+  if (result.code !== 0) showAlert('account', text.accountChangeFailed);
+  await readThreshold();
+}
+
+async function saveAlias(number: number, field: HTMLInputElement): Promise<void> {
+  const command = aliasArguments(number, field.value);
+  field.setCustomValidity(command ? '' : text.aliasHint);
+  if (!command) return;
+  const result = await shellExec(CSWAP_PROGRAM, command);
+  // Taking away a name that was never set is not a failure worth a notice.
+  if (result.code !== 0 && command[2] !== '--unset') showAlert('account', text.accountChangeFailed);
+  await readAccounts();
+}
+
+function showAliases(): void {
+  const rows = accounts.map(({ number, email, alias }) => {
+    const row = createElement('label', '');
+    const field = createElement('input', '');
+    field.value = alias;
+    field.maxLength = 20;
+    field.spellcheck = false;
+    field.addEventListener('change', () => saveAlias(number, field).catch(reportError));
+    row.append(createElement('span', maskEmail(email)), field);
+    return row;
+  });
+  getElement('alias-list').replaceChildren(...rows);
+}
+
 function createQuota(label: string, { percent, resetsIn }: Quota): HTMLDivElement {
   const row = createElement('div', '');
   row.className = 'quota';
@@ -802,7 +841,9 @@ function setUpControls(): void {
     if (!isSwitching) refreshAccounts().catch(reportError);
   });
   onClick('open-account-settings', () => {
+    showAliases();
     openPanel('account-settings');
+    readThreshold().catch(reportError);
     readKeepGoing().catch(reportError);
   });
   onClick('account-settings-back', () => openPanel('accounts'));
@@ -857,6 +898,18 @@ function setUpControls(): void {
   describe('open-account-settings', text.accountSettings);
   describe('account-settings-back', text.back);
   showText('account-settings-heading', text.accountSettings);
+  showText('threshold-label', text.threshold);
+  showText('alias-label', text.aliases);
+  showText('alias-hint', text.aliasHint);
+  getElement('threshold-choices').replaceChildren(
+    ...THRESHOLDS.map(percent => {
+      const button = createElement('button', text.thresholdChoice(percent));
+      button.type = 'button';
+      button.value = String(percent);
+      button.addEventListener('click', () => setThreshold(percent).catch(reportError));
+      return button;
+    }),
+  );
   showText('auto-label', text.autoSwitch);
   showText('auto-hint', text.autoSwitchHint);
   describe('auto-switch', text.autoSwitch);

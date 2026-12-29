@@ -87,3 +87,10 @@ export function recovered(before: Account[], after: Account[]): Account[] {
     return earlier && account.fiveHour && quotaLevel(earlier.percent) === 'critical' && quotaLevel(account.fiveHour.percent) !== 'critical';
   });
 }
+
+// The name goes into a command, so it must start with a letter and can never look like an option.
+export function aliasArguments(number: number, typed: string): string[] | null {
+  const name = typed.trim();
+  if (name === '') return ['alias', String(number), '--unset'];
+  return /^[A-Za-z_][A-Za-z0-9._-]{0,19}$/.test(name) ? ['alias', String(number), name] : null;
+}

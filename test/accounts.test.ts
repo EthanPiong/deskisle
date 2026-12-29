@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck, readFlag, recovered, worstPercent } from '../source/accounts.ts';
+import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck, readFlag, aliasArguments, recovered, worstPercent } from '../source/accounts.ts';
 
 const usage = (pct: number, countdown: string) => ({ pct, countdown });
 
@@ -90,4 +90,10 @@ test('an account recovers when its five hour limit drops from red', () => {
   const after = [account(1, 0), account(2, 0), account(3, 82), account(4, null)];
   assert.deepEqual(recovered(before, after).map(found => found.number), [1]);
   assert.deepEqual(recovered([], after), []);
+});
+
+test('a typed name becomes a command only when it is safe', () => {
+  assert.deepEqual(aliasArguments(2, '  work.me-1 '), ['alias', '2', 'work.me-1']);
+  assert.deepEqual(aliasArguments(2, ''), ['alias', '2', '--unset']);
+  for (const typed of ['--unset', '-x', 'two words', '123', 'a'.repeat(21), '公司']) assert.equal(aliasArguments(2, typed), null, typed);
 });
