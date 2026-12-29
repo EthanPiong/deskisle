@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { NetworkInterface } from 'zebar';
-import { findAlert, formatSong, groupContainers, parseContainers } from '../source/activities.ts';
+import { findAlert, formatSong, groupContainers, newProblems, parseContainers } from '../source/activities.ts';
 import type { SystemReadings } from '../source/view.ts';
 
 const online = { defaultInterface: { type: 'wifi' } as NetworkInterface, traffic: null };
@@ -60,4 +60,34 @@ test('a song shows its title and, when known, the artist', () => {
   assert.equal(formatSong({ title: null, artist: 'Someone' }), 'Someone');
   assert.equal(formatSong({ title: null, artist: null }), null);
   assert.equal(formatSong(null), null);
+});
+
+const listing = (state: string, status: string) => parseContainers(`api\t${state}\tshop\t\t${status}`);
+
+test('a container is in trouble when it is unhealthy, looping, dead or crashed', () => {
+  const problem = (state: string, status: string) => listing(state, status)[0]!.problem;
+  assert.equal(problem('running', 'Up 2 minutes (unhealthy)'), 'unhealthy');
+  assert.equal(problem('restarting', 'Restarting (1) 4 seconds ago'), 'restarting');
+  assert.equal(problem('dead', 'Dead'), 'crashed');
+  assert.equal(problem('exited', 'Exited (1) 2 hours ago'), 'crashed');
+  assert.equal(problem('exited', 'Exited (137) 1 minute ago'), 'crashed');
+  for (const status of ['Exited (0) 1 hour ago', 'Exited (130) 1 hour ago', 'Exited (143) 1 hour ago']) assert.equal(problem('exited', status), undefined, status);
+  assert.equal(problem('running', 'Up 2 minutes (healthy)'), undefined);
+  assert.equal(problem('running', 'Up 3 seconds (health: starting)'), undefined);
+});
+
+test('troubled containers come first and their group says how many', () => {
+  const containers = parseContainers('web\trunning\tz\t\tUp 1 hour\napi\texited\tshop\t\tExited (1) now\ndb\trunning\tshop\t\tUp 1 hour');
+  assert.deepEqual(containers.map(container => container.name), ['api', 'web', 'db']);
+  assert.deepEqual(groupContainers(containers).map(({ project, problems }) => [project, problems]), [['shop', 1], ['z', 0]]);
+});
+
+test('a problem is told once, and again only after five healthy minutes', () => {
+  const bad = listing('restarting', 'Restarting (1)');
+  const good = listing('running', 'Up 1 second');
+  const first = newProblems(new Map(), bad, 1000);
+  assert.deepEqual(first.found.map(container => container.name), ['api']);
+  const between = newProblems(first.seen, good, 11_000);
+  assert.deepEqual(newProblems(between.seen, bad, 21_000).found, []);
+  assert.equal(newProblems(first.seen, bad, 1000 + 301_000).found.length, 1);
 });

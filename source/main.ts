@@ -1,6 +1,6 @@
 import { cursorPosition } from '@tauri-apps/api/window';
 import { createProviderGroup, currentWidget, shellExec, shellSpawn } from 'zebar';
-import { findAlert, formatSong, groupContainers, parseContainers, type Container, type ContainerGroup } from './activities.ts';
+import { findAlert, formatSong, groupContainers, newProblems, parseContainers, type Container, type ContainerGroup } from './activities.ts';
 import {
   adjustMinutes,
   formatRemaining,
@@ -118,7 +118,7 @@ function showNotice(kind: Notice): boolean {
   return true;
 }
 
-function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up' | 'account', message: string): void {
+function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up' | 'account' | 'container', message: string): void {
   getElement('alert').dataset.kind = kind;
   showText('alert-message', message);
   showNotice('alert');
@@ -259,19 +259,21 @@ function selectProject(project: string | null): void {
   showContainerList();
 }
 
-function createContainerRow({ name, state }: Container): HTMLLIElement {
+function createContainerRow({ name, state, problem }: Container): HTMLLIElement {
   const row = document.createElement('li');
   row.dataset.state = state;
-  row.append(createElement('span', name), createElement('small', text.containerStates[state] ?? text.containerStopped));
+  row.append(createElement('span', name), createElement('small', problem ? text.containerProblems[problem] : (text.containerStates[state] ?? text.containerStopped)));
+  if (problem) row.dataset.problem = problem;
   return row;
 }
 
-function createProjectRow({ project, running, containers: members }: ContainerGroup): HTMLLIElement {
+function createProjectRow({ project, running, problems, containers: members }: ContainerGroup): HTMLLIElement {
   const row = document.createElement('li');
   row.className = 'project';
   const button = createElement('button', '');
   button.type = 'button';
-  button.append(createElement('span', project || text.ungrouped), createElement('small', text.projectRunning(running, members.length)));
+  button.append(createElement('span', project || text.ungrouped), createElement('small', problems > 0 ? text.projectProblems(problems) : text.projectRunning(running, members.length)));
+  if (problems > 0) row.dataset.problem = 'true';
   button.addEventListener('click', () => selectProject(project));
   row.append(button);
   return row;
@@ -327,14 +329,30 @@ function showPorts(): void {
   showText('system-ports', text.systemPorts(system.length));
 }
 
+let seenProblems = new Map<string, number>();
+
+function announceProblems(): void {
+  const { found, seen } = newProblems(seenProblems, containers, Date.now());
+  seenProblems = seen;
+  const [first] = found;
+  if (!first?.problem) return;
+  const where = first.project ? `${first.project} / ${first.name}` : first.name;
+  showAlert('container', text.containerAlert(where, text.containerProblems[first.problem], found.length - 1));
+}
+
 function showContainers(next: Container[]): void {
   const isChanged = JSON.stringify(next) !== JSON.stringify(containers);
   containers = next;
   const running = containers.filter(container => container.state === 'running').length;
-  getElement('open-containers').hidden = running === 0;
-  if (running === 0 && panel === 'containers') panel = null;
+  const troubled = containers.filter(container => container.problem).length;
+  // With something broken the button stays, even when nothing runs.
+  const isIdle = running === 0 && troubled === 0;
+  getElement('open-containers').hidden = isIdle;
+  getElement('open-containers').toggleAttribute('data-problem', troubled > 0);
+  if (isIdle && panel === 'containers') panel = null;
   showText('container-count', String(running));
-  describe('open-containers', text.containers(running));
+  describe('open-containers', troubled > 0 ? text.projectProblems(troubled) : text.containers(running));
+  announceProblems();
   if (isChanged) {
     showContainerList();
     showPorts();
@@ -342,7 +360,7 @@ function showContainers(next: Container[]): void {
 }
 
 async function readContainers(): Promise<void> {
-  const result = await shellExec(DOCKER_PROGRAM, ['ps', '--all', '--format', '{{.Names}}\t{{.State}}\t{{.Label "com.docker.compose.project"}}\t{{.Ports}}']);
+  const result = await shellExec(DOCKER_PROGRAM, ['ps', '--all', '--format', '{{.Names}}\t{{.State}}\t{{.Label "com.docker.compose.project"}}\t{{.Ports}}\t{{.Status}}']);
   showContainers(result.code === 0 ? parseContainers(result.stdout) : []);
 }
 

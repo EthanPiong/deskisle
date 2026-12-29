@@ -32,7 +32,7 @@
           },
           {
             "program": "docker.exe",
-            "argsRegex": "^ps --all --format \\{\\{\\.Names\\}\\}\\t\\{\\{\\.State\\}\\}\\t\\{\\{\\.Label \"com\\.docker\\.compose\\.project\"\\}\\}\\t\\{\\{\\.Ports\\}\\}$"
+            "argsRegex": "^ps --all --format \\{\\{\\.Names\\}\\}\\t\\{\\{\\.State\\}\\}\\t\\{\\{\\.Label \"com\\.docker\\.compose\\.project\"\\}\\}\\t\\{\\{\\.Ports\\}\\}\\t\\{\\{\\.Status\\}\\}$"
           },
           {
             "program": "cswap.exe",
