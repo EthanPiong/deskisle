@@ -34,6 +34,7 @@ export const text = {
   accounts: 'Claude accounts',
   accountSettings: 'Account settings',
   threshold: 'Switch when usage reaches',
+  open: 'Open',
   sessionAlerts: 'Session alerts',
   sessionAlertsHint: 'Tell me when Claude Code finishes or needs me',
   session: {

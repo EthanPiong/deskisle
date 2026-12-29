@@ -5,7 +5,7 @@ using System.Text;
 using System.Web.Script.Serialization;
 
 // A Claude Code hook leaves one small file per event, and the running helper picks it up.
-// Only the kind of event and the name of the project folder are kept, never anything that was said.
+// Kept are the kind of event, the project folder name, and where to find the session, never what was said.
 static class SessionAlerts
 {
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "my-topbar", "alerts");
@@ -42,7 +42,17 @@ static class SessionAlerts
             string name = Path.GetFileName(Field(input, "cwd").TrimEnd('\\', '/'));
             if (name.Length > 40) name = name.Substring(0, 40);
             Directory.CreateDirectory(Folder);
-            var line = serializer.Serialize(new Dictionary<string, object> { { "session", kind }, { "folder", name } });
+            var fields = new Dictionary<string, object> { { "session", kind }, { "folder", name } };
+            long window;
+            string title;
+            SessionWindow.Find(out window, out title);
+            if (window != 0)
+            {
+                fields["window"] = window;
+                // The title often sums up the conversation: it goes no further than this file, which is deleted once read.
+                fields["tab"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(title));
+            }
+            var line = serializer.Serialize(fields);
             File.WriteAllText(Path.Combine(Folder, Guid.NewGuid().ToString("N") + ".json"), line);
         }
         catch (Exception problem) { Console.Error.WriteLine(problem.Message); }

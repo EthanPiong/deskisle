@@ -47,7 +47,7 @@ declare const DOCKER_PROGRAM: string;
 declare const CSWAP_PROGRAM: string;
 
 type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'inbox' | 'sites';
-type Notice = 'alert' | 'song' | 'message' | 'ask';
+type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session';
 type Face = 'summary' | Panel | Notice;
 
 const COUNTDOWN_MINUTES = [5, 15, 25, 45];
@@ -65,8 +65,8 @@ const LARGEST_INBOX = 5;
 const CONFIRM_TIME = 4000;
 const THRESHOLD_SETTING = 'autoswitch.threshold';
 const THRESHOLDS = [80, 90, 95];
-const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000 };
-const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, alert: 3 };
+const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000, session: 10_000 };
+const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, session: 2, alert: 3 };
 
 const providers = createProviderGroup({
   cpu: { type: 'cpu', refreshInterval: 2000 },
@@ -135,11 +135,13 @@ async function showFace(next: Face, isAnimated: boolean): Promise<void> {
 async function updateVisibility(): Promise<void> {
   const now = Date.now();
   if (isDesktopInView) hover = { raised: false, changingSince: null };
-  if (!isDesktopInView || panel || notice?.kind === 'ask') {
+  // A notice with buttons stays while the mouse is on it.
+  const isAnswerable = notice?.kind === 'ask' || notice?.kind === 'session';
+  if (!isDesktopInView || panel || isAnswerable) {
     const cursor = await cursorPosition();
     const area = getIslandArea();
     const isPointedAt = cursor.x >= area.left && cursor.x <= area.right && cursor.y >= area.screenTop && cursor.y <= area.bottom;
-    if (notice?.kind === 'ask' && isPointedAt) notice.until = Math.max(notice.until, now + NOTICE_TIME.song);
+    if (notice && isAnswerable && isPointedAt) notice.until = Math.max(notice.until, now + NOTICE_TIME.song);
     if (!isDesktopInView) hover = updateIsland(hover, cursor, area, now);
     if (panel && !notice) panelHover = updateIsland(panelHover, cursor, area, now);
     // Typing keeps the list open even when the mouse has moved away.
@@ -441,8 +443,21 @@ function toggleSessionAlerts(): void {
   getElement('session-alerts').ariaChecked = String(areSessionAlertsOn);
 }
 
-function announce({ kind, folder }: SessionEvent): void {
-  if (areSessionAlertsOn) showAlert('account', text.session[kind](folder));
+let sessionTarget: SessionEvent['target'] | null = null;
+
+function announce({ kind, folder, target }: SessionEvent): void {
+  if (!areSessionAlertsOn || !showNotice('session')) return;
+  sessionTarget = target ?? null;
+  showText('session-message', text.session[kind](folder));
+  getElement('session-open').hidden = !sessionTarget;
+}
+
+async function openSession(): Promise<void> {
+  if (!sessionTarget) return;
+  notice = null;
+  const { window, tab } = sessionTarget;
+  // An empty title still needs its place in the command.
+  await shellExec(getHelper(), ['--focus', String(window), tab || 'IA==']);
 }
 
 function readWatcher(output: string): void {
@@ -890,6 +905,8 @@ function setUpControls(): void {
     readKeepGoing().catch(reportError);
   });
   onClick('account-settings-back', () => openPanel('accounts'));
+  onClick('session-open', () => openSession().catch(reportError));
+  onClick('session-message', () => (notice = null));
   onClick('session-alerts', toggleSessionAlerts);
   onClick('keep-going', () => toggleKeepGoing().catch(reportError));
   onClick('auto-switch', () => toggleAutoSwitch().catch(reportError));
@@ -954,6 +971,7 @@ function setUpControls(): void {
       return button;
     }),
   );
+  showText('session-open', text.open);
   showText('alerts-label', text.sessionAlerts);
   showText('alerts-hint', text.sessionAlertsHint);
   describe('session-alerts', text.sessionAlerts);

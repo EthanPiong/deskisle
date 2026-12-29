@@ -70,6 +70,11 @@ static class DesktopWatch
 
     static void Main(string[] arguments)
     {
+        if (arguments.Length == 3 && arguments[0] == "--focus")
+        {
+            SessionWindow.Open(arguments[1], arguments[2]);
+            return;
+        }
         if (arguments.Length == 2 && arguments[0] == "--remote")
         {
             RemoteControl.Start(arguments[1]);
