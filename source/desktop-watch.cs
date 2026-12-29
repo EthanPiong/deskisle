@@ -5,9 +5,12 @@ using System.Threading;
 
 // Prints "desktop" or "app" whenever it changes: is the desktop in view on the main screen, or is an app window open there?
 // Reads window classes and positions only, never titles or contents. Ends when the program that started it ends.
+// Also prints "quiet" or "loud" when Do Not Disturb changes, and one JSON line for each new browser notification.
 static class DesktopWatch
 {
     const int CheckInterval = 120;
+    const int ChecksPerNotificationRead = 8;
+    static ulong quietMode = 0x0D83063EA3BF1C75;
     const int ExtendedStyle = -20;
     const int ClickThrough = 0x20;
     const int ToolWindow = 0x80;
@@ -27,6 +30,15 @@ static class DesktopWatch
     [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window, uint fallback);
     [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(Point point, uint fallback);
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
+
+    [DllImport("ntdll.dll")] static extern int NtQueryWnfStateData(ref ulong name, IntPtr type, IntPtr scope, out uint stamp, out int value, ref int size);
+
+    static bool IsQuiet()
+    {
+        uint stamp;
+        int value, size = 4;
+        return NtQueryWnfStateData(ref quietMode, IntPtr.Zero, IntPtr.Zero, out stamp, out value, ref size) == 0 && value != 0;
+    }
 
     static bool IsAppWindow(IntPtr window, string className)
     {
@@ -57,18 +69,37 @@ static class DesktopWatch
 
     static void Main()
     {
+        Console.OutputEncoding = new UTF8Encoding(false);
         new Thread(() =>
         {
             while (Console.In.Read() != -1) { }
             Environment.Exit(0);
         }) { IsBackground = true }.Start();
 
-        bool? shown = null;
-        while (true)
+        bool? shown = null, quiet = null;
+        var notifications = new BrowserNotifications();
+        string lastProblem = null;
+        for (int check = 0; ; check++)
         {
             bool isDesktopInView = IsDesktopInView();
             if (shown != isDesktopInView) Console.Out.WriteLine(isDesktopInView ? "desktop" : "app");
             shown = isDesktopInView;
+            if (check % ChecksPerNotificationRead == 0)
+            {
+                bool isQuiet = IsQuiet();
+                if (quiet != isQuiet) Console.Out.WriteLine(isQuiet ? "quiet" : "loud");
+                quiet = isQuiet;
+                try
+                {
+                    foreach (string notification in notifications.ReadNew()) Console.Out.WriteLine(notification);
+                    lastProblem = null;
+                }
+                catch (Exception problem)
+                {
+                    if (problem.Message != lastProblem) Console.Error.WriteLine(problem.Message);
+                    lastProblem = problem.Message;
+                }
+            }
             Thread.Sleep(CheckInterval);
         }
     }

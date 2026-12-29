@@ -15,5 +15,5 @@ await build({
 });
 
 const compiler = `${process.env.SystemRoot}\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe`;
-execFileSync(compiler, ['/nologo', '/optimize', '/warnaserror', '/target:exe', '/out:dist\\desktop-watch.exe', 'source\\desktop-watch.cs'], { stdio: 'inherit' });
+execFileSync(compiler, ['/nologo', '/optimize', '/warnaserror', '/target:exe', '/r:System.Web.Extensions.dll', '/out:dist\\desktop-watch.exe', 'source\\*.cs'], { stdio: 'inherit' });
 for (const file of ['index.html', 'style.css', 'zpack.json']) cpSync(`source/${file}`, `dist/${file}`);

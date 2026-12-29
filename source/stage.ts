@@ -9,7 +9,7 @@ interface Shape {
   height: number;
 }
 
-const WINDOW_WIDTH = 560;
+const WINDOW_WIDTH = 620;
 const SCREEN_GAP = 6;
 const SWING_ROOM = 14;
 const LARGEST_RADIUS = 22;

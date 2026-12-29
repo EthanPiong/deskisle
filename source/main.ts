@@ -11,20 +11,33 @@ import {
   type Countdown,
 } from './countdown.ts';
 import { updateIsland, type IslandState } from './island.ts';
+import {
+  decideSite,
+  parseSites,
+  readNotification,
+  recordSite,
+  removeSite,
+  type Permission,
+  type Site,
+  type SiteNotification,
+} from './sites.ts';
 import { getIslandArea, reshape, slideIn, slideOut, syncWindow } from './stage.ts';
 import { text } from './text.ts';
 import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 
 declare const DOCKER_PROGRAM: string;
 
-type Panel = 'music' | 'countdown' | 'containers';
-type Notice = 'volume' | 'alert' | 'song';
+type Panel = 'music' | 'countdown' | 'containers' | 'inbox' | 'sites';
+type Notice = 'volume' | 'alert' | 'song' | 'message' | 'ask';
 type Face = 'summary' | Panel | Notice;
 
 const COUNTDOWN_MINUTES = [5, 15, 25, 45, 60];
 const COUNTDOWN_KEY = 'countdown';
 const LARGEST_CONTAINER_LIST = 6;
-const NOTICE_TIME: Record<Notice, number> = { volume: 2000, alert: 4000, song: 3000 };
+const SITES_KEY = 'sites';
+const LARGEST_INBOX = 5;
+const NOTICE_TIME: Record<Notice, number> = { volume: 2000, alert: 4000, song: 3000, message: 4000, ask: 8000 };
+const NOTICE_RANK: Record<Notice, number> = { song: 0, volume: 1, message: 1, ask: 2, alert: 3 };
 
 const providers = createProviderGroup({
   cpu: { type: 'cpu', refreshInterval: 2000 },
@@ -67,9 +80,10 @@ function openPanel(next: Panel): void {
   panelHover = { raised: true, changingSince: null };
 }
 
-function showNotice(kind: Notice): void {
-  if (notice?.kind === 'alert' && kind !== 'alert') return;
+function showNotice(kind: Notice): boolean {
+  if (notice && NOTICE_RANK[notice.kind] > NOTICE_RANK[kind]) return false;
   notice = { kind, until: Date.now() + NOTICE_TIME[kind] };
+  return true;
 }
 
 function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up', message: string): void {
@@ -91,14 +105,17 @@ async function showFace(next: Face, isAnimated: boolean): Promise<void> {
 
 async function updateVisibility(): Promise<void> {
   const now = Date.now();
-  if (notice && now > notice.until) notice = null;
   if (isDesktopInView) hover = { raised: false, changingSince: null };
-  if (!isDesktopInView || panel) {
+  if (!isDesktopInView || panel || notice?.kind === 'ask') {
     const cursor = await cursorPosition();
-    if (!isDesktopInView) hover = updateIsland(hover, cursor, getIslandArea(), now);
-    if (panel && !notice) panelHover = updateIsland(panelHover, cursor, getIslandArea(), now);
+    const area = getIslandArea();
+    const isPointedAt = cursor.x >= area.left && cursor.x <= area.right && cursor.y >= area.screenTop && cursor.y <= area.bottom;
+    if (notice?.kind === 'ask' && isPointedAt) notice.until = Math.max(notice.until, now + NOTICE_TIME.song);
+    if (!isDesktopInView) hover = updateIsland(hover, cursor, area, now);
+    if (panel && !notice) panelHover = updateIsland(panelHover, cursor, area, now);
     if (!panelHover.raised) panel = null;
   }
+  if (notice && now > notice.until) notice = null;
 
   const shouldShow = isDesktopInView || hover.raised || panel !== null || notice !== null;
   const wasShown = isShown;
@@ -219,10 +236,7 @@ function showContainers(containers: Container[]): void {
   const rows = containers.slice(0, LARGEST_CONTAINER_LIST).map(({ name, state }) => {
     const row = document.createElement('li');
     row.dataset.state = state;
-    const [nameElement, stateElement] = [document.createElement('span'), document.createElement('small')];
-    nameElement.textContent = name;
-    stateElement.textContent = text.containerStates[state] ?? text.containerStopped;
-    row.append(nameElement, stateElement);
+    row.append(createElement('span', name), createElement('small', text.containerStates[state] ?? text.containerStopped));
     return row;
   });
   getElement('container-list').replaceChildren(...rows);
@@ -235,9 +249,112 @@ async function readContainers(): Promise<void> {
   showContainers(result.code === 0 ? parseContainers(result.stdout) : []);
 }
 
+let sites: Site[] = parseSites(localStorage.getItem(SITES_KEY));
+let inbox: SiteNotification[] = [];
+let unread = 0;
+let isQuiet = false;
+
+function createElement<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, content: string): HTMLElementTagNameMap[Tag] {
+  const element = document.createElement(tag);
+  element.textContent = content;
+  return element;
+}
+
+function setSites(next: Site[]): void {
+  sites = next;
+  localStorage.setItem(SITES_KEY, JSON.stringify(sites));
+  const rows = sites.map(({ host, permission }) => {
+    const row = document.createElement('li');
+    const name = createElement('span', host);
+    name.title = host;
+    const toggle = createElement('button', '');
+    const isAllowed = permission === 'allowed';
+    toggle.className = 'switch';
+    toggle.role = 'switch';
+    toggle.ariaChecked = String(isAllowed);
+    toggle.ariaLabel = text.allowSite(host);
+    toggle.addEventListener('click', () => decide(host, isAllowed ? 'blocked' : 'allowed'));
+    const forget = createElement('button', '×');
+    forget.className = 'forget';
+    forget.title = text.forgetSite(host);
+    forget.ariaLabel = text.forgetSite(host);
+    forget.addEventListener('click', () => {
+      setSites(removeSite(sites, host));
+      dropMessages(host);
+    });
+    row.append(name, toggle, forget);
+    return row;
+  });
+  getElement('site-list').replaceChildren(...rows);
+  showText('sites-heading', sites.length > 0 ? text.sitePermissions : text.noSites);
+}
+
+function decide(host: string, permission: Permission): void {
+  setSites(decideSite(sites, host, permission));
+  if (permission === 'blocked') dropMessages(host);
+}
+
+function dropMessages(host: string): void {
+  const kept = inbox.filter(message => message.host !== host);
+  setInbox(kept, Math.min(unread, kept.length));
+}
+
+function setInbox(messages: SiteNotification[], unreadCount: number): void {
+  inbox = messages;
+  unread = unreadCount;
+  getElement('open-inbox').hidden = unread === 0;
+  showText('unread-count', unread > 99 ? '99+' : String(unread));
+  describe('open-inbox', text.unread(unread));
+  if (inbox.length === 0 && panel === 'inbox') panel = null;
+  const rows = inbox.map(({ host, title }) => {
+    const row = document.createElement('li');
+    row.append(createElement('span', title), createElement('small', host));
+    return row;
+  });
+  getElement('inbox-list').replaceChildren(...rows);
+}
+
+function openInbox(): void {
+  notice = null;
+  openPanel('inbox');
+  setInbox(inbox, 0);
+}
+
+function receive(notification: SiteNotification): void {
+  const { host, title } = notification;
+  setSites(recordSite(sites, host, Date.now()));
+  const permission = sites[0]?.permission;
+  const mayInterrupt = !isQuiet && !panel;
+  if (permission === 'new' && mayInterrupt && notice?.kind !== 'ask' && showNotice('ask')) {
+    showText('ask-host', host);
+    decide(host, 'asked');
+  }
+  if (permission !== 'allowed') return;
+  setInbox([notification, ...inbox].slice(0, LARGEST_INBOX), unread + 1);
+  if (mayInterrupt && showNotice('message')) {
+    showText('message-host', host);
+    showText('message-title', title);
+  }
+}
+
+function answerAsk(permission: Permission): void {
+  decide(getElement('ask-host').textContent, permission);
+  notice = null;
+}
+
+function readWatcher(output: string): void {
+  if (output === 'desktop' || output === 'app') isDesktopInView = output === 'desktop';
+  else if (output === 'quiet' || output === 'loud') isQuiet = output === 'quiet';
+  else {
+    const notification = readNotification(output);
+    if (notification) receive(notification);
+  }
+}
+
 async function watchDesktop(): Promise<void> {
   const watcher = await shellSpawn(currentWidget().htmlPath.replace(/[^\\/]+$/, 'desktop-watch.exe'));
-  watcher.onStdout(line => (isDesktopInView = line.trim() === 'desktop'));
+  watcher.onStdout(line => readWatcher(line.trim()));
+  watcher.onStderr(line => reportError(line.trim()));
   await new Promise<void>(resolve => watcher.onExit(() => resolve()));
   isDesktopInView = false;
   throw new Error('desktop-watch ended');
@@ -258,6 +375,15 @@ function setUpControls(): void {
   onClick('open-countdown', () => openPanel('countdown'));
   onClick('open-containers', () => openPanel('containers'));
   onClick('alert', () => (notice = null));
+  onClick('open-inbox', openInbox);
+  onClick('message', openInbox);
+  onClick('ask-allow', () => answerAsk('allowed'));
+  onClick('ask-block', () => answerAsk('blocked'));
+  document.addEventListener('contextmenu', event => {
+    event.preventDefault();
+    notice = null;
+    openPanel('sites');
+  });
   onClick('music-previous', () => providers.outputMap.media?.previous());
   onClick('music-toggle', () => providers.outputMap.media?.togglePlayPause());
   onClick('music-next', () => providers.outputMap.media?.next());
@@ -281,6 +407,9 @@ function setUpControls(): void {
     return button;
   });
   getElement('countdown-choices').replaceChildren(...choices);
+  showText('ask-text', text.wantsToNotify);
+  showText('ask-allow', text.allow);
+  showText('ask-block', text.block);
   showText('countdown-unit', text.minutes);
   describe('system', text.systemLoad);
   describe('open-countdown', text.setCountdown);
@@ -296,6 +425,7 @@ function showTime(): void {
 }
 
 setUpControls();
+setSites(sites);
 providers.onOutput(showReadings);
 providers.onError(showReadings);
 showReadings();
