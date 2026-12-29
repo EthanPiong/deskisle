@@ -15,11 +15,13 @@
   --gap: 12px;
 }
 
-html,
-body {
-  margin: 0;
+html {
   overflow: hidden;
   background: transparent;
+}
+
+body {
+  margin: 0;
 }
 
 #island {
