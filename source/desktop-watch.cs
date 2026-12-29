@@ -68,8 +68,13 @@ static class DesktopWatch
         return isDesktopInView;
     }
 
-    static void Main()
+    static void Main(string[] arguments)
     {
+        if (arguments.Length == 1 && arguments[0] == "--hook")
+        {
+            SessionAlerts.Record(Console.OpenStandardInput());
+            return;
+        }
         Console.OutputEncoding = new UTF8Encoding(false);
         new Thread(() =>
         {
@@ -97,6 +102,7 @@ static class DesktopWatch
             }
             if (check % ChecksPerNotificationRead == 0)
             {
+                foreach (string session in SessionAlerts.Take()) Console.Out.WriteLine(session);
                 bool isQuiet = IsQuiet();
                 if (quiet != isQuiet) Console.Out.WriteLine(isQuiet ? "quiet" : "loud");
                 quiet = isQuiet;

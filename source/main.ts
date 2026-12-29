@@ -27,6 +27,7 @@ import {
   type Account,
   type Quota,
 } from './accounts.ts';
+import { readSession, type SessionEvent } from './sessions.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
   decideSite,
@@ -57,6 +58,7 @@ const LARGEST_CONTAINER_LIST = 6;
 const SITES_KEY = 'sites';
 const AUTO_SWITCH_KEY = 'autoSwitch';
 const ACCOUNT_ORDER_KEY = 'accountOrder';
+const SESSION_ALERTS_KEY = 'sessionAlerts';
 const DRAG_DISTANCE = 6;
 const KEEP_GOING_SETTING = 'claude.disableAccountDialog';
 const LARGEST_INBOX = 5;
@@ -430,6 +432,18 @@ function answerAsk(permission: Permission): void {
   notice = null;
 }
 
+let areSessionAlertsOn = localStorage.getItem(SESSION_ALERTS_KEY) !== 'off';
+
+function toggleSessionAlerts(): void {
+  areSessionAlertsOn = !areSessionAlertsOn;
+  localStorage.setItem(SESSION_ALERTS_KEY, areSessionAlertsOn ? 'on' : 'off');
+  getElement('session-alerts').ariaChecked = String(areSessionAlertsOn);
+}
+
+function announce({ kind, folder }: SessionEvent): void {
+  if (areSessionAlertsOn) showAlert('account', text.session[kind](folder));
+}
+
 function readWatcher(output: string): void {
   if (output === 'desktop' || output === 'app') isDesktopInView = output === 'desktop';
   else if (output === 'quiet' || output === 'loud') isQuiet = output === 'quiet';
@@ -440,6 +454,8 @@ function readWatcher(output: string): void {
       showPorts();
       return;
     }
+    const session = readSession(output);
+    if (session) return announce(session);
     const notification = readNotification(output);
     if (notification) receive(notification);
   }
@@ -847,6 +863,7 @@ function setUpControls(): void {
     readKeepGoing().catch(reportError);
   });
   onClick('account-settings-back', () => openPanel('accounts'));
+  onClick('session-alerts', toggleSessionAlerts);
   onClick('keep-going', () => toggleKeepGoing().catch(reportError));
   onClick('auto-switch', () => toggleAutoSwitch().catch(reportError));
   onClick('containers-back', () => {
@@ -910,6 +927,10 @@ function setUpControls(): void {
       return button;
     }),
   );
+  showText('alerts-label', text.sessionAlerts);
+  showText('alerts-hint', text.sessionAlertsHint);
+  describe('session-alerts', text.sessionAlerts);
+  getElement('session-alerts').ariaChecked = String(areSessionAlertsOn);
   showText('auto-label', text.autoSwitch);
   showText('auto-hint', text.autoSwitchHint);
   describe('auto-switch', text.autoSwitch);
