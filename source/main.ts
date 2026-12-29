@@ -62,6 +62,7 @@ const SESSION_ALERTS_KEY = 'sessionAlerts';
 const DRAG_DISTANCE = 6;
 const KEEP_GOING_SETTING = 'claude.disableAccountDialog';
 const LARGEST_INBOX = 5;
+const CONFIRM_TIME = 4000;
 const THRESHOLD_SETTING = 'autoswitch.threshold';
 const THRESHOLDS = [80, 90, 95];
 const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000 };
@@ -691,6 +692,31 @@ function createTool(templateId: string, label: string, action: () => Promise<voi
   return button;
 }
 
+function getHelper(): string {
+  return currentWidget().htmlPath.replace(/[^\\/]+$/, 'desktop-watch.exe');
+}
+
+// Whoever is signed in to the account can then drive this PC from a phone, so one stray click must not start it.
+function createRemoteTool(number: number): HTMLButtonElement {
+  let armedUntil = 0;
+  const button = createTool('remote-icon', text.remoteControl(number), async () => {
+    if (Date.now() > armedUntil) {
+      armedUntil = Date.now() + CONFIRM_TIME;
+      button.toggleAttribute('data-armed', true);
+      showText('account-status', text.confirmRemote(number));
+      setTimeout(() => {
+        button.removeAttribute('data-armed');
+        showText('account-status', '');
+      }, CONFIRM_TIME);
+      return;
+    }
+    armedUntil = 0;
+    const result = await shellExec(getHelper(), ['--remote', String(number)]);
+    showText('account-status', result.code === 0 ? '' : text.remoteFailed);
+  });
+  return button;
+}
+
 function createAccountRow(account: Account): HTMLLIElement {
   const { number, email, alias, isActive, isDisabled = false, fiveHour, sevenDay } = account;
   const button = createElement('button', '');
@@ -718,6 +744,7 @@ function createAccountRow(account: Account): HTMLLIElement {
   const tools = createElement('div', '');
   tools.className = 'tools';
   tools.append(
+    createRemoteTool(number),
     createTool(isDisabled ? 'play-icon' : 'pause-icon', isDisabled ? text.resumeRotation(number) : text.pauseRotation(number), () => toggleRotation(number, isDisabled)),
   );
   row.append(button, tools);
@@ -776,7 +803,7 @@ async function switchAccount(number: number): Promise<void> {
 }
 
 async function watchDesktop(): Promise<void> {
-  const watcher = await shellSpawn(currentWidget().htmlPath.replace(/[^\\/]+$/, 'desktop-watch.exe'));
+  const watcher = await shellSpawn(getHelper());
   watcher.onStdout(line => readWatcher(line.trim()));
   watcher.onStderr(line => reportError(line.trim()));
   await new Promise<void>(resolve => watcher.onExit(() => resolve()));

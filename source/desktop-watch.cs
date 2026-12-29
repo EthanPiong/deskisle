@@ -70,6 +70,11 @@ static class DesktopWatch
 
     static void Main(string[] arguments)
     {
+        if (arguments.Length == 2 && arguments[0] == "--remote")
+        {
+            RemoteControl.Start(arguments[1]);
+            return;
+        }
         if (arguments.Length == 1 && arguments[0] == "--hook")
         {
             SessionAlerts.Record(Console.OpenStandardInput());

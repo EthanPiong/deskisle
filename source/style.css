@@ -741,7 +741,12 @@ small {
 }
 
 .account em {
-  margin-right: 30px;
+  margin-right: 56px;
+}
+
+#account-list .tool[data-armed] {
+  background: var(--accent-warning);
+  color: var(--on-battery);
 }
 
 .runs-out {
