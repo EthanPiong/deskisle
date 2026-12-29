@@ -131,21 +131,30 @@ small {
 .activities {
   display: flex;
   align-items: center;
-  gap: var(--gap);
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
 }
 
 .activities button {
+  justify-content: center;
   gap: 4px;
-  height: var(--island-height);
+  min-width: 30px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--button);
 }
 
-.activities [data-countdown='none'] {
+.activities button:hover {
+  background: var(--button-pointed);
+}
+
+.activities [data-countdown='none'] .icon {
   opacity: 0.6;
 }
 
-.activities [data-countdown='none']:hover {
+.activities [data-countdown='none']:hover .icon {
   opacity: 1;
 }
 
@@ -202,7 +211,6 @@ small {
 }
 
 #song,
-#volume,
 #alert {
   font-weight: 600;
 }
@@ -214,38 +222,11 @@ small {
   text-overflow: ellipsis;
 }
 
-#volume {
-  gap: 10px;
-}
-
-[data-sound='on'] [data-sound-icon='off'],
-[data-sound='off'] [data-sound-icon='on'],
 [data-playing] [data-toggle-icon='play'],
 #music:not([data-playing]) [data-toggle-icon='pause'],
 [data-countdown='running'] [data-toggle-icon='play'],
 [data-countdown='paused'] [data-toggle-icon='pause'] {
   display: none;
-}
-
-.track {
-  width: 150px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-#volume-level {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--text);
-  transition: width var(--fade);
-}
-
-#volume-number {
-  width: 24px;
-  text-align: right;
 }
 
 #alert {
@@ -372,6 +353,35 @@ small {
   line-height: 15px;
 }
 
+#container-list li button {
+  flex: 1;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--button);
+  font-weight: 600;
+}
+
+#container-list li button:hover {
+  background: var(--button-pointed);
+  opacity: 1;
+}
+
+.back {
+  align-self: flex-start;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 11px;
+  background: var(--button);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#container-list li.project::before {
+  display: none;
+}
+
 #container-list li::before {
   content: '';
   flex: none;
@@ -390,6 +400,10 @@ small {
 .message-title {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+#container-list li span {
+  line-height: 18px;
 }
 
 #container-list small {

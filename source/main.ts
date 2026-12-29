@@ -1,6 +1,6 @@
 import { cursorPosition } from '@tauri-apps/api/window';
 import { createProviderGroup, currentWidget, shellExec, shellSpawn } from 'zebar';
-import { findAlert, formatSong, hasVolumeChanged, parseContainers, type Container, type Volume } from './activities.ts';
+import { findAlert, formatSong, groupContainers, parseContainers, type Container, type ContainerGroup } from './activities.ts';
 import {
   formatRemaining,
   parseCountdown,
@@ -28,7 +28,7 @@ import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 declare const DOCKER_PROGRAM: string;
 
 type Panel = 'music' | 'countdown' | 'containers' | 'inbox' | 'sites';
-type Notice = 'volume' | 'alert' | 'song' | 'message' | 'ask';
+type Notice = 'alert' | 'song' | 'message' | 'ask';
 type Face = 'summary' | Panel | Notice;
 
 const COUNTDOWN_MINUTES = [5, 15, 25, 45, 60];
@@ -36,15 +36,14 @@ const COUNTDOWN_KEY = 'countdown';
 const LARGEST_CONTAINER_LIST = 6;
 const SITES_KEY = 'sites';
 const LARGEST_INBOX = 5;
-const NOTICE_TIME: Record<Notice, number> = { volume: 2000, alert: 4000, song: 3000, message: 4000, ask: 8000 };
-const NOTICE_RANK: Record<Notice, number> = { song: 0, volume: 1, message: 1, ask: 2, alert: 3 };
+const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000 };
+const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, alert: 3 };
 
 const providers = createProviderGroup({
   cpu: { type: 'cpu', refreshInterval: 2000 },
   memory: { type: 'memory', refreshInterval: 5000 },
   network: { type: 'network', refreshInterval: 2000 },
   battery: { type: 'battery', refreshInterval: 3000 },
-  audio: { type: 'audio' },
   media: { type: 'media' },
 });
 
@@ -156,19 +155,7 @@ function showSystem(readings: SystemReadings): void {
 }
 
 let previousReadings: SystemReadings = { cpu: null, memory: null, network: null, battery: null };
-let previousVolume: Volume | null = null;
 let previousSong: string | null = null;
-
-function showVolume(volume: Volume | null): void {
-  if (volume && hasVolumeChanged(previousVolume, volume)) {
-    const level = volume.isMuted ? 0 : Math.round(volume.volume);
-    getElement('volume').dataset.sound = level === 0 ? 'off' : 'on';
-    getElement('volume-level').style.width = `${level}%`;
-    showText('volume-number', String(level));
-    showNotice('volume');
-  }
-  previousVolume = volume;
-}
 
 function showMusic(): void {
   const session = providers.outputMap.media?.currentSession ?? null;
@@ -190,14 +177,13 @@ function showMusic(): void {
 }
 
 function showReadings(): void {
-  const { cpu, memory, network, battery, audio } = providers.outputMap;
+  const { cpu, memory, network, battery } = providers.outputMap;
   const readings: SystemReadings = { cpu, memory, network, battery };
   showSystem(readings);
   const alert = findAlert(previousReadings, readings);
   if (alert === 'offline') showAlert(alert, text.networkLost);
   if (alert === 'battery-low') showAlert(alert, text.batteryLow(buildTopbarView(readings, null).battery?.charge ?? ''));
   previousReadings = readings;
-  showVolume(audio?.defaultPlaybackDevice ?? null);
   showMusic();
 }
 
@@ -227,25 +213,59 @@ function showCountdown(): void {
   describe('countdown-toggle', isPaused ? text.resume : text.pause);
 }
 
-function showContainers(containers: Container[]): void {
+let containers: Container[] = [];
+let selectedProject: string | null = null;
+
+function selectProject(project: string | null): void {
+  selectedProject = project;
+  showContainerList();
+}
+
+function createContainerRow({ name, state }: Container): HTMLLIElement {
+  const row = document.createElement('li');
+  row.dataset.state = state;
+  row.append(createElement('span', name), createElement('small', text.containerStates[state] ?? text.containerStopped));
+  return row;
+}
+
+function createProjectRow({ project, running, containers: members }: ContainerGroup): HTMLLIElement {
+  const row = document.createElement('li');
+  row.className = 'project';
+  const button = createElement('button', '');
+  button.type = 'button';
+  button.append(createElement('span', project || text.ungrouped), createElement('small', text.projectRunning(running, members.length)));
+  button.addEventListener('click', () => selectProject(project));
+  row.append(button);
+  return row;
+}
+
+function showContainerList(): void {
+  const groups = groupContainers(containers);
+  const selected = groups.find(group => group.project === selectedProject);
+  if (!selected) selectedProject = null;
+  getElement('containers-back').hidden = !selected;
+  const entries = selected ? selected.containers : groups;
+  const rows = selected
+    ? selected.containers.slice(0, LARGEST_CONTAINER_LIST).map(createContainerRow)
+    : groups.slice(0, LARGEST_CONTAINER_LIST).map(createProjectRow);
+  getElement('container-list').replaceChildren(...rows);
+  const hiddenCount = entries.length - rows.length;
+  showText('container-more', hiddenCount > 0 ? text.moreContainers(hiddenCount) : '');
+}
+
+function showContainers(next: Container[]): void {
+  const isChanged = JSON.stringify(next) !== JSON.stringify(containers);
+  containers = next;
   const running = containers.filter(container => container.state === 'running').length;
   getElement('open-containers').hidden = running === 0;
   if (running === 0 && panel === 'containers') panel = null;
   showText('container-count', String(running));
   describe('open-containers', text.containers(running));
-  const rows = containers.slice(0, LARGEST_CONTAINER_LIST).map(({ name, state }) => {
-    const row = document.createElement('li');
-    row.dataset.state = state;
-    row.append(createElement('span', name), createElement('small', text.containerStates[state] ?? text.containerStopped));
-    return row;
-  });
-  getElement('container-list').replaceChildren(...rows);
-  const hiddenCount = containers.length - rows.length;
-  showText('container-more', hiddenCount > 0 ? text.moreContainers(hiddenCount) : '');
+  if (isChanged) showContainerList();
 }
 
 async function readContainers(): Promise<void> {
-  const result = await shellExec(DOCKER_PROGRAM, ['ps', '--all', '--format', '{{.Names}}\t{{.State}}']);
+  const result = await shellExec(DOCKER_PROGRAM, ['ps', '--all', '--format', '{{.Names}}\t{{.State}}\t{{.Label "com.docker.compose.project"}}']);
   showContainers(result.code === 0 ? parseContainers(result.stdout) : []);
 }
 
@@ -373,7 +393,11 @@ function onClick(id: string, action: () => void): void {
 function setUpControls(): void {
   onClick('open-music', () => openPanel('music'));
   onClick('open-countdown', () => openPanel('countdown'));
-  onClick('open-containers', () => openPanel('containers'));
+  onClick('open-containers', () => {
+    selectProject(null);
+    openPanel('containers');
+  });
+  onClick('containers-back', () => selectProject(null));
   onClick('alert', () => (notice = null));
   onClick('open-inbox', openInbox);
   onClick('message', openInbox);
@@ -407,6 +431,7 @@ function setUpControls(): void {
     return button;
   });
   getElement('countdown-choices').replaceChildren(...choices);
+  showText('containers-back', text.back);
   showText('ask-text', text.wantsToNotify);
   showText('ask-allow', text.allow);
   showText('ask-block', text.block);

@@ -18,9 +18,9 @@ const readings: SystemReadings = {
 
 const nothingYet: SystemReadings = { cpu: null, memory: null, network: null, battery: null };
 
-test('clock shows date, weekday and padded 24-hour time', () => {
-  assert.equal(formatClock(new Date(2026, 11, 29, 9, 5)), '12月29日 周二 09:05');
-  assert.equal(formatClock(new Date(2027, 0, 3, 0, 0)), '1月3日 周日 00:00');
+test('clock shows only the padded 24-hour time', () => {
+  assert.equal(formatClock(new Date(2026, 11, 29, 9, 5)), '09:05');
+  assert.equal(formatClock(new Date(2027, 0, 3, 0, 0)), '00:00');
 });
 
 test('percent is rounded and kept within 0 to 100', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { NetworkInterface } from 'zebar';
-import { findAlert, formatSong, hasVolumeChanged, parseContainers } from '../source/activities.ts';
+import { findAlert, formatSong, groupContainers, parseContainers } from '../source/activities.ts';
 import type { SystemReadings } from '../source/view.ts';
 
 const online = { defaultInterface: { type: 'wifi' } as NetworkInterface, traffic: null };
@@ -32,22 +32,21 @@ test('missing readings never cause an alert', () => {
   assert.equal(findAlert(battery(30), nothing), null);
 });
 
-test('volume and mute changes count, a first reading or another device does not', () => {
-  const speaker = { deviceId: 'speaker', volume: 40, isMuted: false };
-  assert.equal(hasVolumeChanged(speaker, { ...speaker, volume: 42 }), true);
-  assert.equal(hasVolumeChanged(speaker, { ...speaker, isMuted: true }), true);
-  assert.equal(hasVolumeChanged(speaker, { ...speaker, volume: 40.2 }), false);
-  assert.equal(hasVolumeChanged(null, speaker), false);
-  assert.equal(hasVolumeChanged(speaker, null), false);
-  assert.equal(hasVolumeChanged(speaker, { ...speaker, deviceId: 'headset', volume: 80 }), false);
+test('containers are listed with the running ones first', () => {
+  assert.deepEqual(parseContainers('api\texited\tshop\r\npostgres\trunning\tshop\nredis\trunning\t\n'), [
+    { name: 'postgres', state: 'running', project: 'shop' },
+    { name: 'redis', state: 'running', project: '' },
+    { name: 'api', state: 'exited', project: 'shop' },
+  ]);
 });
 
-test('containers are listed with the running ones first', () => {
-  assert.deepEqual(parseContainers('api\texited\r\npostgres\trunning\nredis\trunning\n'), [
-    { name: 'postgres', state: 'running' },
-    { name: 'redis', state: 'running' },
-    { name: 'api', state: 'exited' },
-  ]);
+test('containers are grouped by project, projects with something running first', () => {
+  const groups = groupContainers(parseContainers('old\texited\tarchive\napi\texited\tshop\ndb\trunning\tshop\nloose\trunning'));
+  assert.deepEqual(
+    groups.map(({ project, running, containers }) => [project, running, containers.map(container => container.name)]),
+    [['shop', 1, ['db', 'api']], ['', 1, ['loose']], ['archive', 0, ['old']]],
+  );
+  assert.deepEqual(groupContainers([]), []);
 });
 
 test('no containers and unexpected lines give an empty list', () => {

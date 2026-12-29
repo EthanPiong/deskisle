@@ -1,12 +1,18 @@
-import type { AudioDevice, MediaSession } from 'zebar';
+import type { MediaSession } from 'zebar';
 import { buildTopbarView, type SystemReadings } from './view.ts';
 
 export type Alert = 'offline' | 'battery-low';
-export type Volume = Pick<AudioDevice, 'deviceId' | 'volume' | 'isMuted'>;
 
 export interface Container {
   name: string;
   state: string;
+  project: string;
+}
+
+export interface ContainerGroup {
+  project: string;
+  running: number;
+  containers: Container[];
 }
 
 export function findAlert(previous: SystemReadings, current: SystemReadings): Alert | null {
@@ -15,17 +21,23 @@ export function findAlert(previous: SystemReadings, current: SystemReadings): Al
   return previous.battery && !isLow(previous) && isLow(current) ? 'battery-low' : null;
 }
 
-export function hasVolumeChanged(previous: Volume | null, current: Volume | null): boolean {
-  if (!previous || !current || previous.deviceId !== current.deviceId) return false;
-  return Math.round(previous.volume) !== Math.round(current.volume) || previous.isMuted !== current.isMuted;
-}
-
 export function parseContainers(output: string): Container[] {
   const containers = output.split(/\r?\n/).flatMap(line => {
-    const [name, state] = line.split('\t');
-    return name && state ? [{ name, state }] : [];
+    const [name, state, project = ''] = line.split('\t');
+    return name && state ? [{ name, state, project }] : [];
   });
   return containers.sort((first, second) => Number(second.state === 'running') - Number(first.state === 'running'));
+}
+
+export function groupContainers(containers: Container[]): ContainerGroup[] {
+  const groups = new Map<string, ContainerGroup>();
+  for (const container of containers) {
+    const group = groups.get(container.project) ?? { project: container.project, running: 0, containers: [] };
+    group.containers.push(container);
+    if (container.state === 'running') group.running += 1;
+    groups.set(container.project, group);
+  }
+  return [...groups.values()].sort((first, second) => Number(second.running > 0) - Number(first.running > 0));
 }
 
 export function formatSong(song: Pick<MediaSession, 'title' | 'artist'> | null): string | null {

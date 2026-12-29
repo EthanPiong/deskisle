@@ -18,7 +18,7 @@ const window = currentWidget().tauriWindow;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 let shape: Shape = { width: 0, height: 0 };
-let shapeWidthBefore = 0;
+let shapeBefore: Shape = { width: 0, height: 0 };
 let windowHeight = 0;
 let isOnScreen = false;
 let screen = { left: 0, top: 0, width: 0, scale: 1 };
@@ -48,11 +48,11 @@ export function syncWindow(): Promise<void> {
   return lastSync;
 }
 
-// The wider of the last two shapes counts, so a panel narrower than the bar it came from does not lose the cursor.
+// The larger of the last two shapes counts, so a smaller panel or list does not lose the cursor that opened it.
 export function getIslandArea(): IslandArea {
-  const halfWidth = (Math.max(shape.width, shapeWidthBefore) / 2) * screen.scale;
+  const halfWidth = (Math.max(shape.width, shapeBefore.width) / 2) * screen.scale;
   const middle = screen.left + screen.width / 2;
-  const bottom = screen.top + (SCREEN_GAP + shape.height) * screen.scale;
+  const bottom = screen.top + (SCREEN_GAP + Math.max(shape.height, shapeBefore.height)) * screen.scale;
   return { left: middle - halfWidth, right: middle + halfWidth, bottom, screenTop: screen.top };
 }
 
@@ -62,7 +62,7 @@ function play(island: HTMLElement, frames: PropertyIndexedKeyframes, duration: n
 
 export async function reshape(island: HTMLElement, next: Shape, isAnimated: boolean): Promise<void> {
   if (next.width === shape.width && next.height === shape.height) return;
-  shapeWidthBefore = shape.width;
+  shapeBefore = shape;
   shape = next;
   const { width, height, borderRadius } = getComputedStyle(island);
   windowHeight = Math.max(parseFloat(height), next.height);

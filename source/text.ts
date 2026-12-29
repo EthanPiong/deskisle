@@ -27,4 +27,7 @@ export const text = {
   moreContainers: (count: number) => `还有 ${count} 个`,
   containerStates: { running: '运行中', paused: '已暂停', restarting: '重启中' } as Record<string, string>,
   containerStopped: '已停止',
+  projectRunning: (running: number, total: number) => `${running}/${total} 运行中`,
+  ungrouped: '未分组',
+  back: '‹ 项目',
 };

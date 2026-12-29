@@ -28,7 +28,6 @@ export interface TopbarView {
 
 const PLACEHOLDER = '--';
 const LOW_BATTERY_PERCENT = 20;
-const WEEKDAYS = '日一二三四五六';
 
 function isUsable(value: number | null | undefined): value is number {
   return Number.isFinite(value);
@@ -41,7 +40,7 @@ function roundPercent(percent: number): number {
 export function formatClock(time: Date): string {
   const hours = String(time.getHours()).padStart(2, '0');
   const minutes = String(time.getMinutes()).padStart(2, '0');
-  return `${time.getMonth() + 1}月${time.getDate()}日 周${WEEKDAYS[time.getDay()]} ${hours}:${minutes}`;
+  return `${hours}:${minutes}`;
 }
 
 export function formatPercent(percent: number | null | undefined): string {
