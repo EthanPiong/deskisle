@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseAccounts } from '../source/accounts.ts';
+import { maskEmail, parseAccounts, quotaLevel } from '../source/accounts.ts';
 
 const usage = (pct: number, countdown: string) => ({ pct, countdown });
 
@@ -25,4 +25,14 @@ test('missing usage is left empty and unusable entries are skipped', () => {
 
 test('output that is not an account list gives null', () => {
   for (const output of ['', 'Error: no accounts', 'null', '{}', '{"accounts":5}']) assert.equal(parseAccounts(output), null, output);
+});
+
+test('only the first five letters of an email show', () => {
+  assert.equal(maskEmail('abcdefgh@example.com'), 'abcde•••••');
+  assert.equal(maskEmail('abc@example.com'), 'abc•••••');
+  assert.equal(maskEmail(''), '•••••');
+});
+
+test('a quota is green below 50, yellow from 50 and red from 80', () => {
+  assert.deepEqual([0, 49, 50, 79, 80, 100, 120].map(quotaLevel), ['ok', 'ok', 'warning', 'warning', 'critical', 'critical', 'critical']);
 });

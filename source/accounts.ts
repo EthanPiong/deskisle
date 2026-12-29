@@ -36,3 +36,11 @@ export function parseAccounts(output: string): Account[] | null {
     return null;
   }
 }
+export function maskEmail(email: string): string {
+  return `${(email.split('@')[0] ?? '').slice(0, 5)}•••••`;
+}
+
+export function quotaLevel(percent: number): 'ok' | 'warning' | 'critical' {
+  if (percent >= 80) return 'critical';
+  return percent >= 50 ? 'warning' : 'ok';
+}

@@ -12,7 +12,7 @@ import {
   type Countdown,
 } from './countdown.ts';
 import { filterPorts, groupPorts, readPorts, type Port, type PortEntry } from './ports.ts';
-import { parseAccounts, type Account } from './accounts.ts';
+import { maskEmail, parseAccounts, quotaLevel, type Account, type Quota } from './accounts.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
   decideSite,
@@ -428,19 +428,45 @@ function readWatcher(output: string): void {
 let accounts: Account[] = [];
 let isSwitching = false;
 
-function createAccountRow(account: Account): HTMLLIElement {
-  const { number, email, alias, isActive, fiveHour, sevenDay } = account;
+function createQuota(label: string, { percent, resetsIn }: Quota): HTMLElement {
+  const row = createElement('div', '');
+  row.className = 'quota';
+  row.dataset.level = quotaLevel(percent);
+  const bar = createElement('div', '');
+  bar.className = 'bar';
+  bar.role = 'progressbar';
+  bar.ariaValueNow = String(percent);
+  bar.ariaLabel = text.quotaUsed(label, percent);
+  const fill = createElement('i', '');
+  fill.style.width = `${Math.min(Math.max(percent, 0), 100)}%`;
+  bar.append(fill);
+  const reset = createElement('span', '');
+  reset.className = 'reset';
+  if (resetsIn) {
+    reset.title = text.resetsIn(resetsIn);
+    reset.append((getElement('reset-icon') as HTMLTemplateElement).content.cloneNode(true), resetsIn);
+  }
+  row.append(createElement('small', label), bar, createElement('b', `${percent}%`), reset);
+  return row;
+}
+
+function createAccountRow({ number, email, alias, isActive, fiveHour, sevenDay }: Account): HTMLLIElement {
   const button = createElement('button', '');
   button.type = 'button';
   button.disabled = isSwitching;
   button.ariaCurrent = String(isActive);
-  const name = createElement('span', alias ? `${alias} · ${email}` : email);
-  name.title = email;
-  const quotas = [fiveHour && text.quota('5h', fiveHour.percent, fiveHour.resetsIn), sevenDay && text.quota('7d', sevenDay.percent, sevenDay.resetsIn)];
-  const lines = quotas.filter(line => line !== null);
-  button.append(name, ...(lines.length > 0 ? lines : [text.noUsage]).map(line => createElement('small', line)));
-  if (isActive) button.append(createElement('small', `✓ ${text.activeAccount}`));
-  else button.addEventListener('click', () => switchAccount(number).catch(reportError));
+  const head = createElement('div', '');
+  head.className = 'account';
+  head.append(createElement('span', alias ? `${alias} · ${maskEmail(email)}` : maskEmail(email)), createElement('small', `#${number}`));
+  if (isActive) {
+    const badge = createElement('em', text.activeAccount);
+    head.append(badge);
+  } else button.addEventListener('click', () => switchAccount(number).catch(reportError));
+  const quotas = [
+    fiveHour && createQuota(text.fiveHours, fiveHour),
+    sevenDay && createQuota(text.sevenDays, sevenDay),
+  ].filter(quota => quota !== null);
+  button.append(head, ...(quotas.length > 0 ? quotas : [createElement('small', text.noUsage)]));
   const row = document.createElement('li');
   row.append(button);
   return row;

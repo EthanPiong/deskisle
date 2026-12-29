@@ -12,6 +12,8 @@
   --accent-music: #ff6482;
   --accent-music-deep: #bf5af2;
   --accent-countdown: #ff9f0a;
+  --accent-warning: #ffd60a;
+  --claude: #d97757;
   --accent-good: #32d158;
   --accent-bad: #ff453a;
   --track: rgb(255 255 255 / 22%);
@@ -659,12 +661,95 @@ small {
   cursor: progress;
 }
 
-#account-list span {
-  line-height: 16px;
+#account-list li {
+  width: 280px;
 }
 
-#account-list small {
-  line-height: 14px;
+.claude {
+  color: var(--claude);
+}
+
+.account,
+.quota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.account {
+  margin-bottom: 3px;
+  line-height: 18px;
+}
+
+.account em {
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--accent-good);
+  color: var(--on-battery);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.quota {
+  --level: var(--accent-good);
+}
+
+.quota[data-level='warning'] {
+  --level: var(--accent-warning);
+}
+
+.quota[data-level='critical'] {
+  --level: var(--accent-bad);
+}
+
+.quota > small {
+  width: 16px;
+}
+
+.bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--level);
+}
+
+.quota b {
+  width: 32px;
+  color: var(--level);
+  font-size: 11px;
+  text-align: right;
+}
+
+.reset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 66px;
+  height: 17px;
+  border-radius: 9px;
+  background: var(--button);
+  color: var(--text-soft);
+  font-size: 10px;
+}
+
+.reset:empty {
+  visibility: hidden;
+}
+
+.reset .icon {
+  width: 10px;
+  height: 10px;
 }
 
 .list-panel ul:empty,
