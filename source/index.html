@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -52,6 +52,7 @@
         <span id="alert-message" role="alert"></span>
       </button>
       <section id="music" class="face panel">
+        <button id="music-back" type="button" class="back"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></button>
         <span class="artwork"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M210.3,56.34l-80-24A8,8,0,0,0,120,40V148.26A48,48,0,1,0,136,184V98.75l69.7,20.91A8,8,0,0,0,216,112V64A8,8,0,0,0,210.3,56.34Z"/></svg></span>
         <div class="song"><span id="music-title"></span><small id="music-artist"></small></div>
         <button id="music-previous" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,47.88V208.12a16,16,0,0,1-24.43,13.43L64,146.77V216a8,8,0,0,1-16,0V40a8,8,0,0,1,16,0v69.23L183.57,34.45A15.95,15.95,0,0,1,208,47.88Z"/></svg></button>
@@ -59,6 +60,7 @@
         <button id="music-next" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,40V216a8,8,0,0,1-16,0V146.77L72.43,221.55A15.95,15.95,0,0,1,48,208.12V47.88A15.95,15.95,0,0,1,72.43,34.45L192,109.23V40a8,8,0,0,1,16,0Z"/></svg></button>
       </section>
       <section id="countdown" class="face panel" data-countdown="none">
+        <button id="countdown-back" type="button" class="back"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></button>
         <svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm0,176a80,80,0,1,1,80-80A80.09,80.09,0,0,1,128,216ZM173.66,90.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32l40-40A8,8,0,0,1,173.66,90.34ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z"/></svg>
         <div class="setting"><div id="countdown-choices"></div><small id="countdown-unit"></small></div>
         <div class="running">
@@ -80,14 +82,16 @@
         <button id="ask-block" type="button" class="choice"></button>
       </section>
       <section id="inbox" class="face panel list-panel">
+        <button id="inbox-back" type="button" class="back"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></button>
         <ul id="inbox-list"></ul>
       </section>
       <section id="sites" class="face panel list-panel">
+        <button id="sites-back" type="button" class="back"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></button>
         <small id="sites-heading"></small>
         <ul id="site-list"></ul>
       </section>
       <section id="containers" class="face panel list-panel">
-        <button id="containers-back" type="button" class="back" hidden></button>
+        <button id="containers-back" type="button" class="back"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></button>
         <ul id="container-list"></ul>
         <small id="container-more"></small>
       </section>

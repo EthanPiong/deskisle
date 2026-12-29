@@ -243,7 +243,6 @@ function showContainerList(): void {
   const groups = groupContainers(containers);
   const selected = groups.find(group => group.project === selectedProject);
   if (!selected) selectedProject = null;
-  getElement('containers-back').hidden = !selected;
   const entries = selected ? selected.containers : groups;
   const rows = selected
     ? selected.containers.slice(0, LARGEST_CONTAINER_LIST).map(createContainerRow)
@@ -397,7 +396,11 @@ function setUpControls(): void {
     selectProject(null);
     openPanel('containers');
   });
-  onClick('containers-back', () => selectProject(null));
+  for (const id of ['music', 'countdown', 'inbox', 'sites']) onClick(`${id}-back`, () => (panel = null));
+  onClick('containers-back', () => {
+    if (selectedProject === null) panel = null;
+    else selectProject(null);
+  });
   onClick('alert', () => (notice = null));
   onClick('open-inbox', openInbox);
   onClick('message', openInbox);
@@ -431,7 +434,7 @@ function setUpControls(): void {
     return button;
   });
   getElement('countdown-choices').replaceChildren(...choices);
-  showText('containers-back', text.back);
+  for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers']) describe(`${id}-back`, text.back);
   showText('ask-text', text.wantsToNotify);
   showText('ask-allow', text.allow);
   showText('ask-block', text.block);

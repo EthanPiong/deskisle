@@ -369,13 +369,21 @@ small {
 }
 
 .back {
-  align-self: flex-start;
-  height: 22px;
-  padding: 0 10px;
-  border-radius: 11px;
+  flex: none;
+  align-self: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
   background: var(--button);
-  font-size: 12px;
-  font-weight: 600;
+}
+
+.list-panel .back {
+  align-self: flex-start;
+}
+
+.back:hover {
+  background: var(--button-pointed);
 }
 
 #container-list li.project::before {
