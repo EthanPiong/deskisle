@@ -24,5 +24,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The Claude icon comes from Simple Icons 16.42.0 (https://simpleicons.org), released under CC0 1.0.
-The Claude name and logo are trademarks of Anthropic and are used only to say which service an account belongs to.
+The Claude and Docker icons come from Simple Icons (Claude 16.42.0, Docker 13.0.0) (https://simpleicons.org), released under CC0 1.0.
+The Claude name and logo are trademarks of Anthropic, and the Docker name and logo are trademarks of Docker, Inc. They are used only to say which service something belongs to.
