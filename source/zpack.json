@@ -57,6 +57,10 @@
           {
             "program": "cswap.exe",
             "argsRegex": "^config set claude\\.disableAccountDialog (true|false)$"
+          },
+          {
+            "program": "cswap.exe",
+            "argsRegex": "^(disable|enable) [1-9][0-9]?$"
           }
         ]
       },

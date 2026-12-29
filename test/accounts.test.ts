@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck, readFlag } from '../source/accounts.ts';
+import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck, readFlag, recovered, worstPercent } from '../source/accounts.ts';
 
 const usage = (pct: number, countdown: string) => ({ pct, countdown });
 
@@ -62,4 +62,32 @@ test('the exit code says what a check did', () => {
 
 test('only the word true turns a setting on', () => {
   assert.deepEqual(['true\r\n', 'false\n', '', 'error: true?'].map(readFlag), [true, false, false, false]);
+});
+
+const account = (number: number, five: number | null, seven = 0, isActive = false) => ({
+  number, email: '', alias: '', isActive,
+  fiveHour: five === null ? null : { percent: five, resetsIn: '' },
+  sevenDay: { percent: seven, resetsIn: '' },
+});
+
+test('a weekly limit that will not last to its reset says when it runs out', () => {
+  const weekly = (willLastToReset: boolean) => ({ pct: 70, countdown: '3d', willLastToReset, projectedExhaustionAt: '2026-07-20T10:00:00Z' });
+  const output = JSON.stringify({ accounts: [{ number: 1, usage: { sevenDay: weekly(false) } }, { number: 2, disabled: true, usage: { sevenDay: weekly(true) } }] });
+  const [short, lasting] = parseAccounts(output)!;
+  assert.equal(short!.sevenDay!.runsOutAt, '2026-07-20T10:00:00Z');
+  assert.equal(lasting!.sevenDay!.runsOutAt, undefined);
+  assert.equal(short!.isDisabled, undefined);
+  assert.equal(lasting!.isDisabled, true);
+});
+
+test('the dot follows the fuller limit of the account in use', () => {
+  assert.equal(worstPercent([account(1, 90), account(2, 20, 60, true)]), 60);
+  assert.equal(worstPercent([account(1, 90)]), null);
+});
+
+test('an account recovers when its five hour limit drops from red', () => {
+  const before = [account(1, 100), account(2, 79), account(3, 85), account(4, 90)];
+  const after = [account(1, 0), account(2, 0), account(3, 82), account(4, null)];
+  assert.deepEqual(recovered(before, after).map(found => found.number), [1]);
+  assert.deepEqual(recovered([], after), []);
 });

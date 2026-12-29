@@ -1,6 +1,7 @@
 export interface Quota {
   percent: number;
   resetsIn: string;
+  runsOutAt?: string;
 }
 
 export interface Account {
@@ -8,13 +9,15 @@ export interface Account {
   email: string;
   alias: string;
   isActive: boolean;
+  isDisabled?: boolean;
   fiveHour: Quota | null;
   sevenDay: Quota | null;
 }
 
-function readQuota(quota: { pct?: unknown; countdown?: unknown } | undefined): Quota | null {
+function readQuota(quota: Record<string, unknown> | undefined): Quota | null {
   if (typeof quota?.pct !== 'number') return null;
-  return { percent: Math.round(quota.pct), resetsIn: String(quota.countdown ?? '') };
+  const runsOutAt = quota.willLastToReset === false ? String(quota.projectedExhaustionAt ?? '') : '';
+  return { percent: Math.round(quota.pct), resetsIn: String(quota.countdown ?? ''), ...(runsOutAt && { runsOutAt }) };
 }
 
 export function parseAccounts(output: string): Account[] | null {
@@ -29,6 +32,7 @@ export function parseAccounts(output: string): Account[] | null {
         email: String(entry.email ?? ''),
         alias: String(entry.alias ?? ''),
         isActive: entry.active === true,
+        ...(entry.disabled === true && { isDisabled: true }),
         fiveHour: readQuota(entry.usage?.fiveHour),
         sevenDay: readQuota(entry.usage?.sevenDay),
       }));
@@ -69,4 +73,17 @@ export function readCheck(code: number | null): 'switched' | 'unchanged' | 'bloc
 
 export function readFlag(output: string): boolean {
   return output.trim() === 'true';
+}
+
+export function worstPercent(accounts: Account[]): number | null {
+  const active = accounts.find(account => account.isActive);
+  const percents = [active?.fiveHour, active?.sevenDay].flatMap(quota => (quota ? [quota.percent] : []));
+  return percents.length > 0 ? Math.max(...percents) : null;
+}
+
+export function recovered(before: Account[], after: Account[]): Account[] {
+  return after.filter(account => {
+    const earlier = before.find(other => other.number === account.number)?.fiveHour;
+    return earlier && account.fiveHour && quotaLevel(earlier.percent) === 'critical' && quotaLevel(account.fiveHour.percent) !== 'critical';
+  });
 }

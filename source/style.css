@@ -686,6 +686,68 @@ small {
   cursor: grabbing;
 }
 
+#open-accounts {
+  position: relative;
+}
+
+#open-accounts[data-level]:not([data-level=''])::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-good);
+}
+
+#open-accounts[data-level='warning']::after {
+  background: var(--accent-warning);
+}
+
+#open-accounts[data-level='critical']::after {
+  background: var(--accent-bad);
+}
+
+#account-list li {
+  position: relative;
+}
+
+#account-list .tools {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+#account-list .tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 11px;
+}
+
+#account-list .tool .icon {
+  width: 12px;
+  height: 12px;
+}
+
+#account-list [data-paused] > :not(.account) {
+  opacity: 0.45;
+}
+
+.account em {
+  margin-right: 30px;
+}
+
+.runs-out {
+  color: var(--accent-warning);
+}
+
 #open-account-settings {
   margin-left: auto;
 }

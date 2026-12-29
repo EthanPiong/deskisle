@@ -21,6 +21,8 @@ import {
   quotaLevel,
   readCheck,
   readFlag,
+  recovered,
+  worstPercent,
   type Account,
   type Quota,
 } from './accounts.ts';
@@ -551,7 +553,7 @@ async function checkAutoSwitch(): Promise<void> {
     if (check === 'switched') {
       await readAccounts();
       const active = accounts.find(account => account.isActive);
-      if (active) showAlert('account', text.switchedTo(active.alias || maskEmail(active.email)));
+      if (active) showAlert('account', text.switchedTo(nameOf(active)));
     }
     if (check === 'blocked' && isNews) showAlert('account', text.allAccountsFull);
     if (check === 'failed' && isNews) showAlert('account', text.autoFailed);
@@ -584,7 +586,7 @@ async function toggleKeepGoing(): Promise<void> {
   await readKeepGoing();
 }
 
-function createQuota(label: string, { percent, resetsIn }: Quota): HTMLElement {
+function createQuota(label: string, { percent, resetsIn }: Quota): HTMLDivElement {
   const row = createElement('div', '');
   row.className = 'quota';
   row.dataset.level = quotaLevel(percent);
@@ -606,15 +608,45 @@ function createQuota(label: string, { percent, resetsIn }: Quota): HTMLElement {
   return row;
 }
 
-function createAccountRow({ number, email, alias, isActive, fiveHour, sevenDay }: Account): HTMLLIElement {
+function nameOf({ alias, email }: Account): string {
+  return alias || maskEmail(email);
+}
+
+function createRunsOut(runsOutAt: string): HTMLElement {
+  const when = new Date(runsOutAt).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const line = createElement('small', text.runsOut(when));
+  line.className = 'runs-out';
+  return line;
+}
+
+async function toggleRotation(number: number, isDisabled: boolean): Promise<void> {
+  const result = await shellExec(CSWAP_PROGRAM, [isDisabled ? 'enable' : 'disable', String(number)]);
+  if (result.code !== 0) showAlert('account', text.accountChangeFailed);
+  await readAccounts();
+}
+
+function createTool(templateId: string, label: string, action: () => Promise<void>): HTMLButtonElement {
+  const button = createElement('button', '');
+  button.type = 'button';
+  button.className = 'back tool';
+  button.title = label;
+  button.ariaLabel = label;
+  button.append((getElement(templateId) as HTMLTemplateElement).content.cloneNode(true));
+  button.addEventListener('click', () => action().catch(reportError));
+  return button;
+}
+
+function createAccountRow(account: Account): HTMLLIElement {
+  const { number, email, alias, isActive, isDisabled = false, fiveHour, sevenDay } = account;
   const button = createElement('button', '');
   button.type = 'button';
   button.className = 'card';
   button.disabled = isSwitching;
   button.ariaCurrent = String(isActive);
+  button.toggleAttribute('data-paused', isDisabled);
   const head = createElement('div', '');
   head.className = 'account';
-  head.append(createElement('span', alias ? `${alias} · ${maskEmail(email)}` : maskEmail(email)), createElement('small', `#${number}`));
+  head.append(createElement('span', alias ? `${alias} · ${maskEmail(email)}` : maskEmail(email)), createElement('small', isDisabled ? `#${number} · ${text.paused}` : `#${number}`));
   const row = document.createElement('li');
   makeDraggable(row, button, number);
   button.title = text.dragHint;
@@ -626,8 +658,14 @@ function createAccountRow({ number, email, alias, isActive, fiveHour, sevenDay }
     fiveHour && createQuota(text.fiveHours, fiveHour),
     sevenDay && createQuota(text.sevenDays, sevenDay),
   ].filter(quota => quota !== null);
+  if (sevenDay?.runsOutAt) quotas.push(createRunsOut(sevenDay.runsOutAt) as HTMLDivElement);
   button.append(head, ...(quotas.length > 0 ? quotas : [createElement('small', text.noUsage)]));
-  row.append(button);
+  const tools = createElement('div', '');
+  tools.className = 'tools';
+  tools.append(
+    createTool(isDisabled ? 'play-icon' : 'pause-icon', isDisabled ? text.resumeRotation(number) : text.pauseRotation(number), () => toggleRotation(number, isDisabled)),
+  );
+  row.append(button, tools);
   return row;
 }
 
@@ -636,6 +674,8 @@ function showAccounts(): void {
   if (isDragging) return;
   showText('account-count', accounts.length > 0 ? String(accounts.length) : '');
   describe('open-accounts', text.accountCount(accounts.length));
+  const percent = worstPercent(accounts);
+  getElement('open-accounts').dataset.level = percent === null ? '' : quotaLevel(percent);
   getElement('account-list').replaceChildren(...accounts.map(createAccountRow));
   getElement('auto-switch').ariaChecked = String(isAutoSwitch);
 }
@@ -644,6 +684,7 @@ async function readAccounts(): Promise<void> {
   const result = await shellExec(CSWAP_PROGRAM, ['list', '--json']);
   const found = parseAccounts(result.stdout);
   if (!found) throw new Error(`cswap list: exit ${result.code}`);
+  for (const back of recovered(accounts, found)) showAlert('account', text.recovered(nameOf(back)));
   accounts = orderAccounts(found, readOrder());
   showAccounts();
 }
@@ -686,6 +727,11 @@ async function watchDesktop(): Promise<void> {
   await new Promise<void>(resolve => watcher.onExit(() => resolve()));
   isDesktopInView = false;
   throw new Error('desktop-watch ended');
+}
+
+async function watchAccounts(): Promise<void> {
+  await checkAutoSwitch();
+  if (!isSwitching) await readAccounts();
 }
 
 function repeat(task: () => Promise<void>, pause: number): void {
@@ -848,10 +894,9 @@ repeat(syncWindow, 1000);
 repeat(updateVisibility, 80);
 repeat(watchDesktop, 5000);
 if (DOCKER_PROGRAM) repeat(readContainers, 10_000);
-// Reading asks Anthropic for the usage, so it happens at start and when the list is opened, not on a timer.
+// The dot and the reset notice need fresh usage, so it is read once a minute; cswap caches what it fetched.
 if (CSWAP_PROGRAM) {
   getElement('open-accounts').hidden = false;
   showAccounts();
-  readAccounts().catch(reportError);
-  repeat(checkAutoSwitch, 60_000);
+  repeat(watchAccounts, 60_000);
 }
