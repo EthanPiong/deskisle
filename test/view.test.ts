@@ -49,34 +49,56 @@ test('speed without a usable number is a placeholder', () => {
 
 test('all readings are shown', () => {
   assert.deepEqual(buildTopbarView(readings, null), {
-    cpu: '12%', memory: '62%', network: '↓ 1.3 MB/s  ↑ 34 KB/s', battery: '80%',
+    cpu: '12%',
+    memory: '62%',
+    network: { connection: 'wifi', download: '1.3 MB/s', upload: '34 KB/s' },
+    battery: { charge: '80', level: 80, status: 'normal' },
   });
 });
 
-test('charging is marked', () => {
-  assert.equal(buildTopbarView({ ...readings, battery: { chargePercent: 80, isCharging: true } }, null).battery, '⚡ 80%');
+test('a connection other than Wi-Fi is wired', () => {
+  const wired = { defaultInterface: { type: 'ethernet' } as NetworkInterface, traffic: traffic(0, 0) };
+  assert.equal(buildTopbarView({ ...readings, network: wired }, null).network.connection, 'wired');
+});
+
+test('charging is marked, even when the charge is low', () => {
+  const charging = { chargePercent: 10, isCharging: true };
+  assert.equal(buildTopbarView({ ...readings, battery: charging }, null).battery?.status, 'charging');
+});
+
+test('battery is low from 20 percent down', () => {
+  const statusAt = (chargePercent: number) =>
+    buildTopbarView({ ...readings, battery: { chargePercent, isCharging: false } }, null).battery?.status;
+  assert.equal(statusAt(20), 'low');
+  assert.equal(statusAt(21), 'normal');
 });
 
 test('before the first readings everything is a placeholder', () => {
-  assert.deepEqual(buildTopbarView(nothingYet, null), { cpu: '--', memory: '--', network: '--', battery: '--' });
+  assert.deepEqual(buildTopbarView(nothingYet, null), {
+    cpu: '--',
+    memory: '--',
+    network: { connection: 'wifi', download: '--', upload: '--' },
+    battery: { charge: '--', level: 0, status: 'normal' },
+  });
 });
 
 test('one failed reading leaves the others alone', () => {
-  assert.deepEqual(buildTopbarView({ ...readings, cpu: null }, null), {
-    cpu: '--', memory: '62%', network: '↓ 1.3 MB/s  ↑ 34 KB/s', battery: '80%',
-  });
+  assert.deepEqual(buildTopbarView({ ...readings, cpu: null }, null), { ...buildTopbarView(readings, null), cpu: '--' });
 });
 
 test('without a default network interface the network is offline', () => {
   const offline = { defaultInterface: null, traffic: traffic(0, 0) };
-  assert.equal(buildTopbarView({ ...readings, network: offline }, null).network, '离线');
+  assert.equal(buildTopbarView({ ...readings, network: offline }, null).network.connection, 'offline');
 });
 
 test('connected but without traffic numbers shows placeholders', () => {
-  assert.equal(buildTopbarView({ ...readings, network: { defaultInterface: wifi, traffic: null } }, null).network, '↓ --  ↑ --');
+  const withoutTraffic = { defaultInterface: wifi, traffic: null };
+  assert.deepEqual(buildTopbarView({ ...readings, network: withoutTraffic }, null).network, {
+    connection: 'wifi', download: '--', upload: '--',
+  });
 });
 
 test('battery is hidden only when the computer has none', () => {
   assert.equal(buildTopbarView({ ...readings, battery: null }, 'No battery found.').battery, null);
-  assert.equal(buildTopbarView({ ...readings, battery: null }, 'Access denied').battery, '--');
+  assert.equal(buildTopbarView({ ...readings, battery: null }, 'Access denied').battery?.charge, '--');
 });
