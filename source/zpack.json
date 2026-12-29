@@ -41,6 +41,14 @@
           {
             "program": "cswap.exe",
             "argsRegex": "^switch [1-9][0-9]? --json$"
+          },
+          {
+            "program": "cswap.exe",
+            "argsRegex": "^priority [1-9][0-9]? [1-9][0-9]?$"
+          },
+          {
+            "program": "cswap.exe",
+            "argsRegex": "^auto --once --strategy priority-consume-first --json$"
           }
         ]
       },

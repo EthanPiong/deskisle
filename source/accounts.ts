@@ -44,3 +44,25 @@ export function quotaLevel(percent: number): 'ok' | 'warning' | 'critical' {
   if (percent >= 80) return 'critical';
   return percent >= 50 ? 'warning' : 'ok';
 }
+
+export function orderAccounts<Entry extends { number: number }>(accounts: Entry[], order: unknown): Entry[] {
+  const saved: unknown[] = Array.isArray(order) ? order : [];
+  const rank = ({ number }: Entry) => (saved.includes(number) ? saved.indexOf(number) : saved.length);
+  return [...accounts].sort((first, second) => rank(first) - rank(second));
+}
+
+export function moveUp(order: number[], number: number): number[] {
+  const index = order.indexOf(number);
+  if (index <= 0) return order;
+  return order.toSpliced(index - 1, 2, number, order[index - 1]!);
+}
+
+export function priorityTiers(order: number[]): [number: number, tier: number][] {
+  return order.map((number, index) => [number, order.length - index]);
+}
+
+export function readCheck(code: number | null): 'switched' | 'unchanged' | 'blocked' | 'failed' {
+  if (code === 0) return 'switched';
+  if (code === 2) return 'unchanged';
+  return code === 3 ? 'blocked' : 'failed';
+}

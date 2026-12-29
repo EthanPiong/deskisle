@@ -250,7 +250,8 @@ small {
 
 [data-kind='offline'] [data-alert-icon='offline'],
 [data-kind='battery-low'] [data-alert-icon='battery-low'],
-[data-kind='time-is-up'] [data-alert-icon='time-is-up'] {
+[data-kind='time-is-up'] [data-alert-icon='time-is-up'],
+[data-kind='account'] [data-alert-icon='account'] {
   display: block;
 }
 
@@ -636,7 +637,8 @@ small {
   background: var(--button-pointed);
 }
 
-#account-list button {
+#account-list li > .card {
+  flex: 1;
   display: grid;
   gap: 3px;
   width: 280px;
@@ -652,7 +654,7 @@ small {
   opacity: 1;
 }
 
-#account-list [aria-current='true'] {
+#account-list li > [aria-current='true'] {
   border-color: var(--accent-good);
   cursor: default;
 }
@@ -662,7 +664,30 @@ small {
 }
 
 #account-list li {
-  width: 280px;
+  width: 310px;
+  gap: 6px;
+}
+
+#account-list li > .up {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 12px;
+}
+
+#account-list .up[data-first] {
+  visibility: hidden;
+}
+
+#auto-label {
+  margin-left: auto;
+}
+
+#alert[data-kind='account'] {
+  color: var(--text);
 }
 
 .claude {

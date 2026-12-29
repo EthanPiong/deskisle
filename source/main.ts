@@ -12,7 +12,17 @@ import {
   type Countdown,
 } from './countdown.ts';
 import { filterPorts, groupPorts, readPorts, type Port, type PortEntry } from './ports.ts';
-import { maskEmail, parseAccounts, quotaLevel, type Account, type Quota } from './accounts.ts';
+import {
+  maskEmail,
+  moveUp,
+  orderAccounts,
+  parseAccounts,
+  priorityTiers,
+  quotaLevel,
+  readCheck,
+  type Account,
+  type Quota,
+} from './accounts.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
   decideSite,
@@ -41,6 +51,8 @@ const SCROLL_PER_MINUTE = 50;
 const COUNTDOWN_KEY = 'countdown';
 const LARGEST_CONTAINER_LIST = 6;
 const SITES_KEY = 'sites';
+const AUTO_SWITCH_KEY = 'autoSwitch';
+const ACCOUNT_ORDER_KEY = 'accountOrder';
 const LARGEST_INBOX = 5;
 const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000 };
 const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, alert: 3 };
@@ -91,7 +103,7 @@ function showNotice(kind: Notice): boolean {
   return true;
 }
 
-function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up', message: string): void {
+function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up' | 'account', message: string): void {
   getElement('alert').dataset.kind = kind;
   showText('alert-message', message);
   showNotice('alert');
@@ -428,6 +440,77 @@ function readWatcher(output: string): void {
 let accounts: Account[] = [];
 let isSwitching = false;
 
+let isAutoSwitch = localStorage.getItem(AUTO_SWITCH_KEY) === 'on';
+let lastCheck = '';
+
+function readOrder(): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(ACCOUNT_ORDER_KEY) ?? '[]');
+  } catch (error) {
+    reportError(error);
+    return [];
+  }
+}
+
+async function savePriorities(): Promise<void> {
+  for (const [number, tier] of priorityTiers(accounts.map(account => account.number))) {
+    const result = await shellExec(CSWAP_PROGRAM, ['priority', String(number), String(tier)]);
+    if (result.code !== 0) throw new Error(`cswap priority: exit ${result.code}`);
+  }
+}
+
+async function raisePriority(number: number): Promise<void> {
+  const order = moveUp(accounts.map(account => account.number), number);
+  localStorage.setItem(ACCOUNT_ORDER_KEY, JSON.stringify(order));
+  accounts = orderAccounts(accounts, order);
+  showAccounts();
+  await savePriorities();
+}
+
+function createUpButton(number: number): HTMLButtonElement {
+  const button = createElement('button', '');
+  button.type = 'button';
+  button.className = 'back up';
+  button.append((getElement('up-icon') as HTMLTemplateElement).content.cloneNode(true));
+  button.title = text.higherPriority(number);
+  button.ariaLabel = button.title;
+  button.toggleAttribute('data-first', accounts[0]?.number === number);
+  button.addEventListener('click', () => raisePriority(number).catch(reportError));
+  return button;
+}
+
+async function checkAutoSwitch(): Promise<void> {
+  if (!isAutoSwitch || isSwitching) return;
+  isSwitching = true;
+  try {
+    const result = await shellExec(CSWAP_PROGRAM, ['auto', '--once', '--strategy', 'priority-consume-first', '--json']);
+    const check = readCheck(result.code);
+    const isNews = check !== lastCheck;
+    lastCheck = check;
+    if (check === 'switched') {
+      await readAccounts();
+      const active = accounts.find(account => account.isActive);
+      if (active) showAlert('account', text.switchedTo(active.alias || maskEmail(active.email)));
+    }
+    if (check === 'blocked' && isNews) showAlert('account', text.allAccountsFull);
+    if (check === 'failed' && isNews) showAlert('account', text.autoFailed);
+  } finally {
+    isSwitching = false;
+    showAccounts();
+  }
+}
+
+async function toggleAutoSwitch(): Promise<void> {
+  isAutoSwitch = !isAutoSwitch;
+  lastCheck = '';
+  localStorage.setItem(AUTO_SWITCH_KEY, isAutoSwitch ? 'on' : 'off');
+  showAccounts();
+  if (!isAutoSwitch) return;
+  if (accounts.length === 0) await readAccounts();
+  await savePriorities();
+  await checkAutoSwitch();
+}
+
 function createQuota(label: string, { percent, resetsIn }: Quota): HTMLElement {
   const row = createElement('div', '');
   row.className = 'quota';
@@ -453,6 +536,7 @@ function createQuota(label: string, { percent, resetsIn }: Quota): HTMLElement {
 function createAccountRow({ number, email, alias, isActive, fiveHour, sevenDay }: Account): HTMLLIElement {
   const button = createElement('button', '');
   button.type = 'button';
+  button.className = 'card';
   button.disabled = isSwitching;
   button.ariaCurrent = String(isActive);
   const head = createElement('div', '');
@@ -468,7 +552,7 @@ function createAccountRow({ number, email, alias, isActive, fiveHour, sevenDay }
   ].filter(quota => quota !== null);
   button.append(head, ...(quotas.length > 0 ? quotas : [createElement('small', text.noUsage)]));
   const row = document.createElement('li');
-  row.append(button);
+  row.append(button, createUpButton(number));
   return row;
 }
 
@@ -476,13 +560,14 @@ function showAccounts(): void {
   showText('account-count', accounts.length > 0 ? String(accounts.length) : '');
   describe('open-accounts', text.accountCount(accounts.length));
   getElement('account-list').replaceChildren(...accounts.map(createAccountRow));
+  getElement('auto-switch').ariaChecked = String(isAutoSwitch);
 }
 
 async function readAccounts(): Promise<void> {
   const result = await shellExec(CSWAP_PROGRAM, ['list', '--json']);
   const found = parseAccounts(result.stdout);
   if (!found) throw new Error(`cswap list: exit ${result.code}`);
-  accounts = found;
+  accounts = orderAccounts(found, readOrder());
   showAccounts();
 }
 
@@ -593,6 +678,7 @@ function setUpControls(): void {
     openPanel('accounts');
     if (!isSwitching) refreshAccounts().catch(reportError);
   });
+  onClick('auto-switch', () => toggleAutoSwitch().catch(reportError));
   onClick('containers-back', () => {
     if (selectedProject === null) panel = null;
     else selectProject(null);
@@ -639,6 +725,8 @@ function setUpControls(): void {
   showText('inbox-heading', text.notifications);
   showText('ports-heading', text.ports);
   showText('accounts-heading', text.accounts);
+  showText('auto-label', text.autoSwitch);
+  describe('auto-switch', text.autoSwitchHint);
   getSearch().placeholder = text.searchPorts;
   getSearch().ariaLabel = text.searchPorts;
   showText('ask-text', text.wantsToNotify);
@@ -675,4 +763,5 @@ if (CSWAP_PROGRAM) {
   getElement('open-accounts').hidden = false;
   showAccounts();
   readAccounts().catch(reportError);
+  repeat(checkAutoSwitch, 60_000);
 }

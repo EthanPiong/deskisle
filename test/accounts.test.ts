@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { maskEmail, parseAccounts, quotaLevel } from '../source/accounts.ts';
+import { maskEmail, moveUp, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck } from '../source/accounts.ts';
 
 const usage = (pct: number, countdown: string) => ({ pct, countdown });
 
@@ -35,4 +35,25 @@ test('only the first five letters of an email show', () => {
 
 test('a quota is green below 50, yellow from 50 and red from 80', () => {
   assert.deepEqual([0, 49, 50, 79, 80, 100, 120].map(quotaLevel), ['ok', 'ok', 'warning', 'warning', 'critical', 'critical', 'critical']);
+});
+
+test('accounts follow the saved order, new ones go last and removed ones drop out', () => {
+  const accounts = [1, 2, 3].map(number => ({ number }));
+  const numbers = (order: unknown) => orderAccounts(accounts, order).map(account => account.number);
+  assert.deepEqual(numbers([3, 9, 1]), [3, 1, 2]);
+  for (const saved of [null, 'x', {}, []]) assert.deepEqual(numbers(saved), [1, 2, 3]);
+});
+
+test('moving up swaps with the one above and the first stays', () => {
+  assert.deepEqual(moveUp([1, 2, 3], 3), [1, 3, 2]);
+  assert.deepEqual(moveUp([1, 2, 3], 1), [1, 2, 3]);
+  assert.deepEqual(moveUp([1, 2, 3], 9), [1, 2, 3]);
+});
+
+test('the first account gets the highest tier', () => {
+  assert.deepEqual(priorityTiers([2, 1, 3]), [[2, 3], [1, 2], [3, 1]]);
+});
+
+test('the exit code says what a check did', () => {
+  assert.deepEqual([0, 2, 3, 1, null].map(readCheck), ['switched', 'unchanged', 'blocked', 'failed', 'failed']);
 });
