@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck } from '../source/accounts.ts';
+import { maskEmail, moveTo, orderAccounts, parseAccounts, priorityTiers, quotaLevel, readCheck, readFlag } from '../source/accounts.ts';
 
 const usage = (pct: number, countdown: string) => ({ pct, countdown });
 
@@ -58,4 +58,8 @@ test('the first account gets the highest tier', () => {
 
 test('the exit code says what a check did', () => {
   assert.deepEqual([0, 2, 3, 1, null].map(readCheck), ['switched', 'unchanged', 'blocked', 'failed', 'failed']);
+});
+
+test('only the word true turns a setting on', () => {
+  assert.deepEqual(['true\r\n', 'false\n', '', 'error: true?'].map(readFlag), [true, false, false, false]);
 });

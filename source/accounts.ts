@@ -66,3 +66,7 @@ export function readCheck(code: number | null): 'switched' | 'unchanged' | 'bloc
   if (code === 2) return 'unchanged';
   return code === 3 ? 'blocked' : 'failed';
 }
+
+export function readFlag(output: string): boolean {
+  return output.trim() === 'true';
+}

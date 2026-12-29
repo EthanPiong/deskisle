@@ -49,6 +49,14 @@
           {
             "program": "cswap.exe",
             "argsRegex": "^auto --once --strategy priority-consume-first --json$"
+          },
+          {
+            "program": "cswap.exe",
+            "argsRegex": "^config get claude\\.disableAccountDialog$"
+          },
+          {
+            "program": "cswap.exe",
+            "argsRegex": "^config set claude\\.disableAccountDialog (true|false)$"
           }
         ]
       },

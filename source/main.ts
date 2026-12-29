@@ -20,6 +20,7 @@ import {
   priorityTiers,
   quotaLevel,
   readCheck,
+  readFlag,
   type Account,
   type Quota,
 } from './accounts.ts';
@@ -41,7 +42,7 @@ import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 declare const DOCKER_PROGRAM: string;
 declare const CSWAP_PROGRAM: string;
 
-type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'inbox' | 'sites';
+type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'inbox' | 'sites';
 type Notice = 'alert' | 'song' | 'message' | 'ask';
 type Face = 'summary' | Panel | Notice;
 
@@ -54,6 +55,7 @@ const SITES_KEY = 'sites';
 const AUTO_SWITCH_KEY = 'autoSwitch';
 const ACCOUNT_ORDER_KEY = 'accountOrder';
 const DRAG_DISTANCE = 6;
+const KEEP_GOING_SETTING = 'claude.disableAccountDialog';
 const LARGEST_INBOX = 5;
 const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000 };
 const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, alert: 3 };
@@ -570,6 +572,18 @@ async function toggleAutoSwitch(): Promise<void> {
   await checkAutoSwitch();
 }
 
+async function readKeepGoing(): Promise<void> {
+  const result = await shellExec(CSWAP_PROGRAM, ['config', 'get', KEEP_GOING_SETTING]);
+  getElement('keep-going').ariaChecked = String(result.code === 0 && readFlag(result.stdout));
+}
+
+async function toggleKeepGoing(): Promise<void> {
+  const next = getElement('keep-going').ariaChecked !== 'true';
+  const result = await shellExec(CSWAP_PROGRAM, ['config', 'set', KEEP_GOING_SETTING, String(next)]);
+  if (result.code !== 0) showAlert('account', text.keepGoingFailed);
+  await readKeepGoing();
+}
+
 function createQuota(label: string, { percent, resetsIn }: Quota): HTMLElement {
   const row = createElement('div', '');
   row.className = 'quota';
@@ -741,6 +755,12 @@ function setUpControls(): void {
     openPanel('accounts');
     if (!isSwitching) refreshAccounts().catch(reportError);
   });
+  onClick('open-account-settings', () => {
+    openPanel('account-settings');
+    readKeepGoing().catch(reportError);
+  });
+  onClick('account-settings-back', () => openPanel('accounts'));
+  onClick('keep-going', () => toggleKeepGoing().catch(reportError));
   onClick('auto-switch', () => toggleAutoSwitch().catch(reportError));
   onClick('containers-back', () => {
     if (selectedProject === null) panel = null;
@@ -788,8 +808,15 @@ function setUpControls(): void {
   showText('inbox-heading', text.notifications);
   showText('ports-heading', text.ports);
   showText('accounts-heading', text.accounts);
+  describe('open-account-settings', text.accountSettings);
+  describe('account-settings-back', text.back);
+  showText('account-settings-heading', text.accountSettings);
   showText('auto-label', text.autoSwitch);
-  describe('auto-switch', text.autoSwitchHint);
+  showText('auto-hint', text.autoSwitchHint);
+  describe('auto-switch', text.autoSwitch);
+  showText('keep-label', text.keepGoing);
+  showText('keep-hint', text.keepGoingHint);
+  describe('keep-going', text.keepGoing);
   getSearch().placeholder = text.searchPorts;
   getSearch().ariaLabel = text.searchPorts;
   showText('ask-text', text.wantsToNotify);
