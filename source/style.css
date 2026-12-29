@@ -378,8 +378,18 @@ small {
   background: var(--button);
 }
 
-.list-panel .back {
-  align-self: flex-start;
+.list-panel header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heading {
+  max-width: 240px;
+  font-weight: 600;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .back:hover {

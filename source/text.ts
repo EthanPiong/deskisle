@@ -30,4 +30,6 @@ export const text = {
   projectRunning: (running: number, total: number) => `${running}/${total} running`,
   ungrouped: 'No project',
   back: 'Back',
+  projects: 'Projects',
+  notifications: 'Notifications',
 };

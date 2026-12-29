@@ -243,6 +243,7 @@ function showContainerList(): void {
   const groups = groupContainers(containers);
   const selected = groups.find(group => group.project === selectedProject);
   if (!selected) selectedProject = null;
+  showText('containers-heading', selected ? selected.project || text.ungrouped : text.projects);
   const entries = selected ? selected.containers : groups;
   const rows = selected
     ? selected.containers.slice(0, LARGEST_CONTAINER_LIST).map(createContainerRow)
@@ -435,6 +436,7 @@ function setUpControls(): void {
   });
   getElement('countdown-choices').replaceChildren(...choices);
   for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers']) describe(`${id}-back`, text.back);
+  showText('inbox-heading', text.notifications);
   showText('ask-text', text.wantsToNotify);
   showText('ask-allow', text.allow);
   showText('ask-block', text.block);
