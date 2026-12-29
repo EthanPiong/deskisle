@@ -12,6 +12,7 @@ import {
   type Countdown,
 } from './countdown.ts';
 import { filterPorts, groupPorts, readPorts, type Port, type PortEntry } from './ports.ts';
+import { parseAccounts, type Account } from './accounts.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
   decideSite,
@@ -28,8 +29,9 @@ import { text } from './text.ts';
 import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 
 declare const DOCKER_PROGRAM: string;
+declare const CSWAP_PROGRAM: string;
 
-type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'inbox' | 'sites';
+type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'inbox' | 'sites';
 type Notice = 'alert' | 'song' | 'message' | 'ask';
 type Face = 'summary' | Panel | Notice;
 
@@ -423,6 +425,71 @@ function readWatcher(output: string): void {
   }
 }
 
+let accounts: Account[] = [];
+let isSwitching = false;
+
+function createAccountRow(account: Account): HTMLLIElement {
+  const { number, email, alias, isActive, fiveHour, sevenDay } = account;
+  const button = createElement('button', '');
+  button.type = 'button';
+  button.disabled = isSwitching;
+  button.ariaCurrent = String(isActive);
+  const name = createElement('span', alias ? `${alias} · ${email}` : email);
+  name.title = email;
+  const quotas = [fiveHour && text.quota('5h', fiveHour.percent, fiveHour.resetsIn), sevenDay && text.quota('7d', sevenDay.percent, sevenDay.resetsIn)];
+  const lines = quotas.filter(line => line !== null);
+  button.append(name, ...(lines.length > 0 ? lines : [text.noUsage]).map(line => createElement('small', line)));
+  if (isActive) button.append(createElement('small', `✓ ${text.activeAccount}`));
+  else button.addEventListener('click', () => switchAccount(number).catch(reportError));
+  const row = document.createElement('li');
+  row.append(button);
+  return row;
+}
+
+function showAccounts(): void {
+  showText('account-count', accounts.length > 0 ? String(accounts.length) : '');
+  describe('open-accounts', text.accountCount(accounts.length));
+  getElement('account-list').replaceChildren(...accounts.map(createAccountRow));
+}
+
+async function readAccounts(): Promise<void> {
+  const result = await shellExec(CSWAP_PROGRAM, ['list', '--json']);
+  const found = parseAccounts(result.stdout);
+  if (!found) throw new Error(`cswap list: exit ${result.code}`);
+  accounts = found;
+  showAccounts();
+}
+
+async function refreshAccounts(): Promise<void> {
+  showText('account-status', text.loadingAccounts);
+  try {
+    await readAccounts();
+    showText('account-status', '');
+  } catch (error) {
+    showText('account-status', text.accountsFailed);
+    throw error;
+  }
+}
+
+async function switchAccount(number: number): Promise<void> {
+  if (isSwitching) return;
+  isSwitching = true;
+  showAccounts();
+  showText('account-status', text.switchingAccount);
+  try {
+    await shellExec(CSWAP_PROGRAM, ['switch', String(number), '--json']);
+    // The list, not the exit code, says which account is now in use.
+    await readAccounts();
+    showText('account-status', accounts.find(account => account.number === number)?.isActive ? '' : text.switchFailed);
+  } catch (error) {
+    showText('account-status', text.switchFailed);
+    throw error;
+  } finally {
+    isSwitching = false;
+    showAccounts();
+  }
+}
+
 async function watchDesktop(): Promise<void> {
   const watcher = await shellSpawn(currentWidget().htmlPath.replace(/[^\\/]+$/, 'desktop-watch.exe'));
   watcher.onStdout(line => readWatcher(line.trim()));
@@ -476,7 +543,7 @@ function setUpControls(): void {
     selectProject(null);
     openPanel('containers');
   });
-  for (const id of ['music', 'countdown', 'inbox', 'sites', 'ports']) onClick(`${id}-back`, () => (panel = null));
+  for (const id of ['music', 'countdown', 'inbox', 'sites', 'ports', 'accounts']) onClick(`${id}-back`, () => (panel = null));
   onClick('open-ports', () => {
     isSystemShown = false;
     getSearch().value = '';
@@ -494,6 +561,10 @@ function setUpControls(): void {
     if (getSearch().value === '') panel = null;
     getSearch().value = '';
     showPorts();
+  });
+  onClick('open-accounts', () => {
+    openPanel('accounts');
+    if (!isSwitching) refreshAccounts().catch(reportError);
   });
   onClick('containers-back', () => {
     if (selectedProject === null) panel = null;
@@ -537,9 +608,10 @@ function setUpControls(): void {
     return button;
   });
   getElement('countdown-choices').replaceChildren(...choices, createCustomChoice(createChoice));
-  for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers', 'ports']) describe(`${id}-back`, text.back);
+  for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers', 'ports', 'accounts']) describe(`${id}-back`, text.back);
   showText('inbox-heading', text.notifications);
   showText('ports-heading', text.ports);
+  showText('accounts-heading', text.accounts);
   getSearch().placeholder = text.searchPorts;
   getSearch().ariaLabel = text.searchPorts;
   showText('ask-text', text.wantsToNotify);
@@ -571,3 +643,9 @@ repeat(syncWindow, 1000);
 repeat(updateVisibility, 80);
 repeat(watchDesktop, 5000);
 if (DOCKER_PROGRAM) repeat(readContainers, 10_000);
+// Reading asks Anthropic for the usage, so it happens at start and when the list is opened, not on a timer.
+if (CSWAP_PROGRAM) {
+  getElement('open-accounts').hidden = false;
+  showAccounts();
+  readAccounts().catch(reportError);
+}

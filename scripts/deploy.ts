@@ -1,7 +1,7 @@
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { findDocker } from './docker.ts';
+import { findCswap, findDocker } from './docker.ts';
 
 const zebarFolder = join(homedir(), '.glzr', 'zebar');
 const packFolder = join(zebarFolder, 'my-topbar');
@@ -12,10 +12,16 @@ cpSync('dist', packFolder, { recursive: true });
 const packFile = join(packFolder, 'zpack.json');
 const pack = JSON.parse(readFileSync(packFile, 'utf8'));
 const { privileges } = pack.widgets[0];
-const [desktopWatch, docker] = privileges.shellCommands;
-const dockerProgram = findDocker();
-privileges.shellCommands = [{ ...desktopWatch, program: join(packFolder, 'desktop-watch.exe') }];
-if (dockerProgram) privileges.shellCommands.push({ ...docker, program: dockerProgram });
+// An entry stays only if its program is on this PC.
+const paths: Record<string, string | null> = {
+  'desktop-watch.exe': join(packFolder, 'desktop-watch.exe'),
+  'docker.exe': findDocker(),
+  'cswap.exe': findCswap(),
+};
+privileges.shellCommands = privileges.shellCommands.flatMap((command: { program: string }) => {
+  const program = paths[command.program];
+  return program ? [{ ...command, program }] : [];
+});
 writeFileSync(packFile, `${JSON.stringify(pack, null, 2)}\n`);
 console.log(`Copied to ${packFolder}`);
 

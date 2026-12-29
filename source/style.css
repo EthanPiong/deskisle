@@ -634,7 +634,41 @@ small {
   background: var(--button-pointed);
 }
 
+#account-list button {
+  display: grid;
+  gap: 3px;
+  width: 280px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--button);
+  text-align: left;
+}
+
+#account-list button:hover {
+  background: var(--button-pointed);
+  opacity: 1;
+}
+
+#account-list [aria-current='true'] {
+  border-color: var(--accent-good);
+  cursor: default;
+}
+
+#account-list button:disabled {
+  cursor: progress;
+}
+
+#account-list span {
+  line-height: 16px;
+}
+
+#account-list small {
+  line-height: 14px;
+}
+
 .list-panel ul:empty,
+#account-status:empty,
 #container-more:empty {
   display: none;
 }

@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { cpSync, rmSync } from 'node:fs';
-import { findDocker } from './docker.ts';
+import { findCswap, findDocker } from './docker.ts';
 
 rmSync('dist', { recursive: true, force: true });
 await build({
@@ -11,7 +11,7 @@ await build({
   format: 'esm',
   target: 'es2023',
   minify: true,
-  define: { DOCKER_PROGRAM: JSON.stringify(findDocker() ?? '') },
+  define: { DOCKER_PROGRAM: JSON.stringify(findDocker() ?? ''), CSWAP_PROGRAM: JSON.stringify(findCswap() ?? '') },
 });
 
 const compiler = `${process.env.SystemRoot}\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe`;

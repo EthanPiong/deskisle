@@ -33,6 +33,14 @@
           {
             "program": "docker.exe",
             "argsRegex": "^ps --all --format \\{\\{\\.Names\\}\\}\\t\\{\\{\\.State\\}\\}\\t\\{\\{\\.Label \"com\\.docker\\.compose\\.project\"\\}\\}\\t\\{\\{\\.Ports\\}\\}$"
+          },
+          {
+            "program": "cswap.exe",
+            "argsRegex": "^list --json$"
+          },
+          {
+            "program": "cswap.exe",
+            "argsRegex": "^switch [1-9][0-9]? --json$"
           }
         ]
       },
