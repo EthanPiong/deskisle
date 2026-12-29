@@ -1,18 +1,19 @@
-import { invoke } from '@tauri-apps/api/core';
 import { PhysicalPosition, PhysicalSize } from '@tauri-apps/api/dpi';
-import { currentMonitor, cursorPosition } from '@tauri-apps/api/window';
-import { createProviderGroup, currentWidget } from 'zebar';
+import { cursorPosition, primaryMonitor } from '@tauri-apps/api/window';
+import { createProviderGroup, currentWidget, shellSpawn } from 'zebar';
 import { updateIsland, type IslandArea, type IslandState } from './island.ts';
+import { SPRING_EASING } from './motion.ts';
 import { buildTopbarView, formatClock } from './view.ts';
 
-const SCREEN_GAP = 6;
+const SWING_ROOM = 8;
+const HIDDEN_OFFSET = -44;
 const widget = currentWidget();
 
 const providers = createProviderGroup({
   cpu: { type: 'cpu', refreshInterval: 2000 },
   memory: { type: 'memory', refreshInterval: 5000 },
   network: { type: 'network', refreshInterval: 2000 },
-  battery: { type: 'battery', refreshInterval: 10000 },
+  battery: { type: 'battery', refreshInterval: 3000 },
 });
 
 function getElement(id: string): HTMLElement {
@@ -52,7 +53,7 @@ function showReadings(): void {
     battery.dataset.status = status;
     getElement('battery-level').style.width = `${level}%`;
     showText('battery-charge', charge);
-    describe(battery, `电量 ${charge}%${status === 'charging' ? '，正在充电' : ''}`);
+    describe(battery, `电量 ${charge}%${status === 'charging' ? '，已接通电源' : ''}`);
   }
 }
 
@@ -61,48 +62,67 @@ function showClock(): void {
 }
 
 let area: IslandArea | null = null;
-let islandState: IslandState = { raised: false, changingSince: null };
+let hover: IslandState = { raised: false, changingSince: null };
+let isDesktopInView = false;
+let isShown = false;
+
+async function moveWindow(target: IslandArea, isOnScreen: boolean): Promise<void> {
+  const height = target.bottom - target.screenTop;
+  const top = isOnScreen ? target.screenTop : target.screenTop - 2 * height;
+  await widget.tauriWindow.setPosition(new PhysicalPosition(target.left, top));
+}
 
 async function placeIsland(): Promise<void> {
-  const monitor = await currentMonitor();
+  const monitor = await primaryMonitor();
   if (!monitor) return;
-  const { width, height } = island.getBoundingClientRect();
-  const size = new PhysicalSize(Math.ceil(width * monitor.scaleFactor), Math.ceil(height * monitor.scaleFactor));
-  const left = Math.round(monitor.position.x + (monitor.size.width - size.width) / 2);
-  const top = monitor.position.y + Math.round(SCREEN_GAP * monitor.scaleFactor);
-  const placed = { left, right: left + size.width, bottom: top + size.height, screenTop: monitor.position.y };
+  const { scaleFactor, position } = monitor;
+  const width = Math.ceil(island.offsetWidth * scaleFactor);
+  const height = Math.ceil((island.offsetTop + island.offsetHeight + SWING_ROOM) * scaleFactor);
+  const left = Math.round(position.x + (monitor.size.width - width) / 2);
+  const placed = { left, right: left + width, bottom: position.y + height, screenTop: position.y };
   if (JSON.stringify(placed) === JSON.stringify(area)) return;
-  await widget.tauriWindow.setSize(size);
-  await widget.tauriWindow.setPosition(new PhysicalPosition(left, top));
+  await widget.tauriWindow.setSize(new PhysicalSize(width, height));
+  await moveWindow(placed, isShown);
   area = placed;
 }
 
-// Windows keeps the island at the bottom until that setting is cleared, so the order matters. Each change also makes
-// the island show up in the taskbar and Alt+Tab again, which the last call undoes.
-async function setIslandRaised(raised: boolean): Promise<void> {
-  if (raised) {
-    await widget.tauriWindow.setAlwaysOnBottom(false);
-    await widget.tauriWindow.setAlwaysOnTop(true);
-  } else {
-    await widget.tauriWindow.setAlwaysOnTop(false);
-    await widget.tauriWindow.setAlwaysOnBottom(true);
-  }
-  await invoke('set_skip_taskbar', { skip: true });
+function slideIsland(show: boolean): Promise<Animation> {
+  const from = getComputedStyle(island).transform;
+  const to = show ? 'translateY(0)' : `translateY(${HIDDEN_OFFSET}px)`;
+  const timing = show ? { duration: 680, easing: SPRING_EASING } : { duration: 260, easing: 'cubic-bezier(0.5, 0, 0.75, 0.3)' };
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : timing.duration;
+  const slide = island.animate({ transform: [from, to] }, { ...timing, duration });
+  island.style.transform = to;
+  return slide.finished;
 }
 
-async function followCursor(): Promise<void> {
+async function updateVisibility(): Promise<void> {
   if (!area) return;
-  const next = updateIsland(islandState, await cursorPosition(), area, Date.now());
-  const hasMoved = next.raised !== islandState.raised;
-  islandState = next;
-  if (!hasMoved) return;
-  await setIslandRaised(next.raised);
-  island.toggleAttribute('data-raised', next.raised);
+  hover = isDesktopInView ? { raised: false, changingSince: null } : updateIsland(hover, await cursorPosition(), area, Date.now());
+  const shouldShow = isDesktopInView || hover.raised;
+  if (shouldShow === isShown) return;
+  isShown = shouldShow;
+  if (shouldShow) await moveWindow(area, true);
+  slideIsland(shouldShow).then(() => {
+    if (area && !shouldShow && !isShown) return moveWindow(area, false);
+  }).catch(reportError);
+}
+
+async function watchDesktop(): Promise<void> {
+  const watcher = await shellSpawn(widget.htmlPath.replace(/[^\\/]+$/, 'desktop-watch.exe'));
+  watcher.onStdout(line => (isDesktopInView = line.trim() === 'desktop'));
+  await new Promise<void>(resolve => watcher.onExit(() => resolve()));
+  isDesktopInView = false;
+  throw new Error('desktop-watch ended');
+}
+
+function reportError(error: unknown): void {
+  console.error('[my-topbar]', error);
 }
 
 function repeat(task: () => Promise<void>, pause: number): void {
   task()
-    .catch(error => console.error('[my-topbar]', error))
+    .catch(reportError)
     .finally(() => setTimeout(repeat, pause, task, pause));
 }
 
@@ -112,4 +132,5 @@ showReadings();
 showClock();
 setInterval(showClock, 1000);
 repeat(placeIsland, 1000);
-repeat(followCursor, 100);
+repeat(updateVisibility, 80);
+repeat(watchDesktop, 5000);

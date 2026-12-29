@@ -10,7 +10,7 @@
     {
       "name": "topbar",
       "htmlPath": "./index.html",
-      "zOrder": "bottom_most",
+      "zOrder": "top_most",
       "shownInTaskbar": false,
       "focused": false,
       "resizable": false,
@@ -25,16 +25,21 @@
         "rules": []
       },
       "privileges": {
-        "shellCommands": []
+        "shellCommands": [
+          {
+            "program": "desktop-watch.exe",
+            "argsRegex": ""
+          }
+        ]
       },
       "presets": [
         {
           "name": "default",
           "anchor": "top_center",
           "offsetX": "0px",
-          "offsetY": "6px",
+          "offsetY": "-100px",
           "width": "330px",
-          "height": "32px",
+          "height": "46px",
           "monitorSelection": {
             "type": "primary"
           },

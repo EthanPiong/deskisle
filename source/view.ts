@@ -4,7 +4,7 @@ export interface SystemReadings {
   cpu: Pick<CpuOutput, 'usage'> | null;
   memory: Pick<MemoryOutput, 'usage'> | null;
   network: Pick<NetworkOutput, 'defaultInterface' | 'traffic'> | null;
-  battery: Pick<BatteryOutput, 'chargePercent' | 'isCharging'> | null;
+  battery: Pick<BatteryOutput, 'chargePercent' | 'state'> | null;
 }
 
 export interface NetworkView {
@@ -67,7 +67,8 @@ function buildBatteryView(battery: SystemReadings['battery'], batteryError: stri
   if (batteryError?.includes('No battery found')) return null;
   if (!isUsable(battery?.chargePercent)) return { charge: PLACEHOLDER, level: 0, status: 'normal' };
   const level = roundPercent(battery.chargePercent);
-  const status = battery.isCharging ? 'charging' : level <= LOW_BATTERY_PERCENT ? 'low' : 'normal';
+  const isPluggedIn = battery.state !== 'discharging' && battery.state !== 'empty';
+  const status = isPluggedIn ? 'charging' : level <= LOW_BATTERY_PERCENT ? 'low' : 'normal';
   return { charge: String(level), level, status };
 }
 

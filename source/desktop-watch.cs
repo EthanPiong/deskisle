@@ -1,0 +1,75 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+// Prints "desktop" or "app" whenever it changes: is the desktop in view on the main screen, or is an app window open there?
+// Reads window classes and positions only, never titles or contents. Ends when the program that started it ends.
+static class DesktopWatch
+{
+    const int CheckInterval = 120;
+    const int ExtendedStyle = -20;
+    const int ClickThrough = 0x20;
+    const int ToolWindow = 0x80;
+    const int NeverActive = 0x08000000;
+    const int Cloaked = 14;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Point { public int X, Y; }
+
+    delegate bool WindowVisitor(IntPtr window, IntPtr unused);
+
+    [DllImport("user32.dll")] static extern bool EnumWindows(WindowVisitor visitor, IntPtr unused);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr window, int index);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int length);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window, uint fallback);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(Point point, uint fallback);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
+
+    static bool IsAppWindow(IntPtr window, string className)
+    {
+        if (IsIconic(window) || className == "Windows.UI.Core.CoreWindow" || className == "XamlExplorerHostIslandWindow") return false;
+        if ((GetWindowLong(window, ExtendedStyle) & (ClickThrough | ToolWindow | NeverActive)) != 0) return false;
+        int cloaked;
+        return DwmGetWindowAttribute(window, Cloaked, out cloaked, 4) != 0 || cloaked == 0;
+    }
+
+    static bool IsDesktopInView()
+    {
+        IntPtr mainScreen = MonitorFromPoint(new Point(), 1);
+        bool isDesktopInView = true;
+        // Windows come from front to back. Win+D puts the desktop in front of windows that are still open.
+        EnumWindows((window, unused) =>
+        {
+            if (!IsWindowVisible(window)) return true;
+            var name = new StringBuilder(64);
+            GetClassName(window, name, name.Capacity);
+            string className = name.ToString();
+            if (className == "Progman" || className == "WorkerW") return false;
+            if (MonitorFromWindow(window, 0) != mainScreen || !IsAppWindow(window, className)) return true;
+            isDesktopInView = false;
+            return false;
+        }, IntPtr.Zero);
+        return isDesktopInView;
+    }
+
+    static void Main()
+    {
+        new Thread(() =>
+        {
+            while (Console.In.Read() != -1) { }
+            Environment.Exit(0);
+        }) { IsBackground = true }.Start();
+
+        bool? shown = null;
+        while (true)
+        {
+            bool isDesktopInView = IsDesktopInView();
+            if (shown != isDesktopInView) Console.Out.WriteLine(isDesktopInView ? "desktop" : "app");
+            shown = isDesktopInView;
+            Thread.Sleep(CheckInterval);
+        }
+    }
+}

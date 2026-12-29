@@ -1,6 +1,6 @@
 :root {
-  --background: rgb(14 14 17 / 90%);
-  --background-raised: rgb(14 14 17 / 97%);
+  --background: rgb(14 14 17 / 94%);
+  --divider: rgb(255 255 255 / 20%);
   --border: rgb(255 255 255 / 12%);
   --text: #f5f5f7;
   --text-soft: rgb(245 245 247 / 80%);
@@ -10,9 +10,9 @@
   --battery-low: #ff453a;
   --on-battery: #1b1b1f;
   --island-height: 32px;
+  --screen-gap: 6px;
   --icon-size: 16px;
-  --gap: 16px;
-  --motion: 260ms cubic-bezier(0.2, 1.3, 0.4, 1);
+  --gap: 12px;
 }
 
 html,
@@ -29,7 +29,8 @@ body {
   gap: var(--gap);
   width: max-content;
   height: var(--island-height);
-  padding: 0 var(--gap);
+  margin-top: var(--screen-gap);
+  padding: 0 16px;
   border: 1px solid var(--border);
   border-radius: calc(var(--island-height) / 2);
   background: var(--background);
@@ -39,23 +40,21 @@ body {
   white-space: nowrap;
   user-select: none;
   cursor: default;
+  transform: translateY(-44px);
+  will-change: transform;
 }
 
-#island[data-raised] {
-  background: var(--background-raised);
-  animation: raise var(--motion);
+#island > :not(:first-child)::before {
+  content: '';
+  width: 1px;
+  height: 14px;
+  margin-right: var(--gap);
+  background: var(--divider);
 }
 
-@keyframes raise {
-  from {
-    transform: scale(0.94);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #island[data-raised] {
-    animation: none;
-  }
+#clock {
+  display: flex;
+  align-items: center;
 }
 
 .lines {
@@ -84,13 +83,13 @@ body {
 .network {
   display: flex;
   align-items: center;
-  gap: 6px;
 }
 
 .icon {
   display: none;
   width: var(--icon-size);
   height: var(--icon-size);
+  margin-right: 6px;
 }
 
 [data-connection='wifi'] [data-shown-for='wifi'],
@@ -105,6 +104,10 @@ body {
 
 [data-connection='offline'] .speeds {
   display: none;
+}
+
+[data-connection='offline'] .icon {
+  margin-right: 0;
 }
 
 .speeds {
@@ -122,7 +125,6 @@ body {
 .battery {
   display: flex;
   align-items: center;
-  gap: 1.5px;
 }
 
 .battery[hidden] {
@@ -165,6 +167,7 @@ body {
 .tip {
   width: 2px;
   height: 5px;
+  margin-left: 1.5px;
   border-radius: 0 2px 2px 0;
   background: var(--battery-empty);
 }

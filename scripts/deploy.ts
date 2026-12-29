@@ -1,4 +1,4 @@
-import { cpSync, existsSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +7,11 @@ const packFolder = join(zebarFolder, 'my-topbar');
 const settingsFile = join(zebarFolder, 'settings.json');
 
 cpSync('dist', packFolder, { recursive: true });
+// Zebar only starts programs whose full path is listed here.
+const packFile = join(packFolder, 'zpack.json');
+const pack = JSON.parse(readFileSync(packFile, 'utf8'));
+pack.widgets[0].privileges.shellCommands[0].program = join(packFolder, 'desktop-watch.exe');
+writeFileSync(packFile, `${JSON.stringify(pack, null, 2)}\n`);
 console.log(`Copied to ${packFolder}`);
 
 if (existsSync(settingsFile)) {

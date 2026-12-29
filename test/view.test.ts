@@ -13,7 +13,7 @@ const readings: SystemReadings = {
   cpu: { usage: 12.4 },
   memory: { usage: 61.5 },
   network: { defaultInterface: wifi, traffic: traffic(1_250_000, 34_000) },
-  battery: { chargePercent: 80, isCharging: false },
+  battery: { chargePercent: 80, state: 'discharging' },
 };
 
 const nothingYet: SystemReadings = { cpu: null, memory: null, network: null, battery: null };
@@ -61,14 +61,20 @@ test('a connection other than Wi-Fi is wired', () => {
   assert.equal(buildTopbarView({ ...readings, network: wired }, null).network.connection, 'wired');
 });
 
-test('charging is marked, even when the charge is low', () => {
-  const charging = { chargePercent: 10, isCharging: true };
-  assert.equal(buildTopbarView({ ...readings, battery: charging }, null).battery?.status, 'charging');
+test('a plugged in battery is marked, also when it is low, full or held below full', () => {
+  for (const [chargePercent, state] of [[10, 'charging'], [100, 'full'], [80, 'unknown']] as const) {
+    assert.equal(buildTopbarView({ ...readings, battery: { chargePercent, state } }, null).battery?.status, 'charging');
+  }
+});
+
+test('an unplugged full battery is not marked as charging', () => {
+  const unplugged = { chargePercent: 100, state: 'discharging' } as const;
+  assert.equal(buildTopbarView({ ...readings, battery: unplugged }, null).battery?.status, 'normal');
 });
 
 test('battery is low from 20 percent down', () => {
   const statusAt = (chargePercent: number) =>
-    buildTopbarView({ ...readings, battery: { chargePercent, isCharging: false } }, null).battery?.status;
+    buildTopbarView({ ...readings, battery: { chargePercent, state: 'discharging' } }, null).battery?.status;
   assert.equal(statusAt(20), 'low');
   assert.equal(statusAt(21), 'normal');
 });
