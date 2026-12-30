@@ -258,7 +258,8 @@ small {
 [data-kind='battery-low'] [data-alert-icon='battery-low'],
 [data-kind='time-is-up'] [data-alert-icon='time-is-up'],
 [data-kind='account'] [data-alert-icon='account'],
-[data-kind='container'] [data-alert-icon='container'] {
+[data-kind='container'] [data-alert-icon='container'],
+[data-kind='device'] [data-alert-icon='device'] {
   display: block;
 }
 
@@ -1158,4 +1159,31 @@ small {
 #container-list li[data-problem] button {
   box-shadow: inset 0 0 0 1px var(--accent-bad);
   border-radius: 12px;
+}
+
+#devices {
+  display: flex;
+  gap: 8px;
+}
+
+#devices:empty {
+  display: none;
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.device .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.device[data-low],
+#alert[data-kind='device'] {
+  color: var(--accent-bad);
 }

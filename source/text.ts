@@ -28,6 +28,8 @@ export const text = {
   moreContainers: (count: number) => `${count} more`,
   containerStates: { running: 'Running', paused: 'Paused', restarting: 'Restarting' } as Record<string, string>,
   containerStopped: 'Stopped',
+  deviceCharge: (name: string, percent: number) => `${name}, battery ${percent}%`,
+  deviceLow: (name: string, percent: number) => `${name}: ${percent}% left`,
   containerProblems: { unhealthy: 'Unhealthy', restarting: 'Restarting', crashed: 'Crashed' },
   projectProblems: (problems: number) => `${problems} with a problem`,
   containerAlert: (name: string, problem: string, others: number) => `${name}: ${problem}${others > 0 ? ` (+${others} more)` : ''}`,

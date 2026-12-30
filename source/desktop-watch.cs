@@ -11,6 +11,7 @@ static class DesktopWatch
     const int CheckInterval = 120;
     const int ChecksPerNotificationRead = 8;
     const int ChecksPerPortRead = 40;
+    const int ChecksPerBatteryRead = 125;
     static ulong quietMode = 0x0D83063EA3BF1C75;
     const int ExtendedStyle = -20;
     const int ClickThrough = 0x20;
@@ -94,7 +95,7 @@ static class DesktopWatch
 
         bool? shown = null, quiet = null;
         var notifications = new BrowserNotifications();
-        string lastProblem = null, lastPorts = null;
+        string lastProblem = null, lastPorts = null, lastBatteries = null;
         for (int check = 0; ; check++)
         {
             bool isDesktopInView = IsDesktopInView();
@@ -109,6 +110,12 @@ static class DesktopWatch
                     lastPorts = ports;
                 }
                 catch (InvalidOperationException problem) { Console.Error.WriteLine(problem.Message); }
+            }
+            if (check % ChecksPerBatteryRead == 0)
+            {
+                string batteries = DeviceBatteries.Describe();
+                if (batteries != lastBatteries) Console.Out.WriteLine(batteries);
+                lastBatteries = batteries;
             }
             if (check % ChecksPerNotificationRead == 0)
             {

@@ -31,6 +31,7 @@ import {
   type Quota,
 } from './accounts.ts';
 import { readSession, type SessionEvent } from './sessions.ts';
+import { LOW_PERCENT, newLowBatteries, readBatteries, type DeviceBattery } from './batteries.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
   decideSite,
@@ -66,6 +67,7 @@ const HIDDEN_TOOLS_KEY = 'hiddenAccountTools';
 const DRAG_DISTANCE = 6;
 const KEEP_GOING_SETTING = 'claude.disableAccountDialog';
 const LARGEST_INBOX = 5;
+const LARGEST_DEVICE_LIST = 3;
 const CONFIRM_TIME = 4000;
 const THRESHOLD_SETTING = 'autoswitch.threshold';
 const THRESHOLDS = [80, 90, 95];
@@ -118,7 +120,7 @@ function showNotice(kind: Notice): boolean {
   return true;
 }
 
-function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up' | 'account' | 'container', message: string): void {
+function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up' | 'account' | 'container' | 'device', message: string): void {
   getElement('alert').dataset.kind = kind;
   showText('alert-message', message);
   showNotice('alert');
@@ -482,6 +484,26 @@ async function openSession(): Promise<void> {
   await shellExec(getHelper(), ['--focus', String(window), tab || 'IA==']);
 }
 
+let warnedDevices = new Set<string>();
+
+function showDevices(devices: DeviceBattery[]): void {
+  const chips = devices.slice(0, LARGEST_DEVICE_LIST).map(({ name, percent, kind }) => {
+    const chip = createElement('span', '');
+    chip.className = 'device';
+    chip.role = 'img';
+    chip.title = text.deviceCharge(name, percent);
+    chip.ariaLabel = chip.title;
+    chip.toggleAttribute('data-low', percent <= LOW_PERCENT);
+    chip.append((getElement(`${kind}-icon`) as HTMLTemplateElement).content.cloneNode(true), `${percent}%`);
+    return chip;
+  });
+  getElement('devices').replaceChildren(...chips);
+  const { found, warned } = newLowBatteries(warnedDevices, devices);
+  warnedDevices = warned;
+  const [low] = found;
+  if (low) showAlert('device', text.deviceLow(low.name, low.percent));
+}
+
 function readWatcher(output: string): void {
   if (output === 'desktop' || output === 'app') isDesktopInView = output === 'desktop';
   else if (output === 'quiet' || output === 'loud') isQuiet = output === 'quiet';
@@ -492,6 +514,8 @@ function readWatcher(output: string): void {
       showPorts();
       return;
     }
+    const devices = readBatteries(output);
+    if (devices) return showDevices(devices);
     const session = readSession(output);
     if (session) return announce(session);
     const notification = readNotification(output);
