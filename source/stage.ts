@@ -73,7 +73,8 @@ export async function reshape(island: HTMLElement, next: Shape, isAnimated: bool
   Object.assign(island.style, { width: `${next.width}px`, height: `${next.height}px`, borderRadius: radius });
   if (isAnimated) {
     const frames = { width: [width, `${next.width}px`], height: [height, `${next.height}px`], borderRadius: [borderRadius, radius] };
-    await play(island, frames, 460, RESHAPE_EASING);
+    // A spring would carry a tall panel past the bar's height and squash it, so shrinking only eases.
+    await play(island, frames, 460, next.height < parseFloat(height) ? 'cubic-bezier(0.22, 1, 0.36, 1)' : RESHAPE_EASING);
   }
   if (shape !== next) return;
   windowHeight = next.height;
