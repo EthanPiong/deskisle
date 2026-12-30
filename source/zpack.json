@@ -40,6 +40,10 @@
           },
           {
             "program": "desktop-watch.exe",
+            "argsRegex": "^--check https?://[A-Za-z0-9.:/_?=&%~+#-]+$"
+          },
+          {
+            "program": "desktop-watch.exe",
             "argsRegex": "^--decide [0-9a-f]{32} (allow|deny)$"
           },
           {

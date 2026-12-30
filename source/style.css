@@ -1433,3 +1433,72 @@ small {
 #agenda:empty {
   display: none;
 }
+
+#more-count:empty,
+.note:empty {
+  display: none;
+}
+
+#open-more[data-problem] {
+  color: var(--accent-bad);
+}
+
+#more-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 280px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--button);
+}
+
+#more-list small,
+#monitor-list small,
+.note {
+  color: var(--text-soft);
+}
+
+.entry {
+  display: flex;
+  gap: 8px;
+  width: 280px;
+}
+
+.entry input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--button);
+  color: inherit;
+  font: inherit;
+}
+
+.entry button {
+  padding: 0 12px;
+  border-radius: 13px;
+  background: var(--button-pointed);
+  font-weight: 700;
+}
+
+#monitor-list li {
+  width: 280px;
+}
+
+#monitor-list span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#monitor-list [data-problem] small {
+  color: var(--accent-bad);
+}
+
+#monitor-list:empty {
+  display: none;
+}

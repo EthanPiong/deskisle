@@ -1,15 +1,17 @@
 // The panels reached from the clock and the More button.
 import { shellExec } from 'zebar';
 import { monthGrid, readCalendar, upcoming } from './ical.ts';
+import { addMonitor, isDown, parseAddress, readMonitors, recordStatus, MOST_MONITORS, type Monitor } from './monitors.ts';
 import { text } from './text.ts';
 
-export type ExtraPanel = 'calendar';
+export type ExtraPanel = 'calendar' | 'more' | 'monitors';
 
 export interface Island {
   helper: () => string;
   open: (panel: ExtraPanel) => void;
   close: () => void;
   report: (error: unknown) => void;
+  alert: (message: string) => void;
 }
 
 const CALENDAR_PAUSE = 10 * 60_000;
@@ -59,6 +61,81 @@ function showCalendar(): void {
   getElement('calendar-note').textContent = calendarNote || (calendar && events.length === 0 ? text.noMeetings : '');
 }
 
+const MONITORS_KEY = 'monitors';
+const CHECK_PAUSE = 60_000;
+let monitors = readMonitors(localStorage.getItem(MONITORS_KEY));
+
+// A list row: what it is, a short state, and a button that takes it away.
+function createEntry(name: string, state: string, remove: () => void): HTMLLIElement {
+  const row = document.createElement('li');
+  const label = createElement('span', name);
+  label.title = name;
+  const button = createElement('button', '×');
+  button.className = 'forget';
+  button.title = button.ariaLabel = text.remove(name);
+  button.addEventListener('click', remove);
+  row.append(label, createElement('small', state), button);
+  return row;
+}
+
+function showCounts(): void {
+  const down = monitors.filter(isDown).length;
+  getElement('more-count').textContent = down > 0 ? String(down) : '';
+  getElement('open-more').toggleAttribute('data-problem', down > 0);
+  getElement('monitors-state').textContent = down > 0 ? text.sitesDown(down) : text.sitesWatched(monitors.length);
+}
+
+function setMonitors(next: Monitor[]): void {
+  monitors = next;
+  localStorage.setItem(MONITORS_KEY, JSON.stringify(monitors));
+  const rows = monitors.map(monitor => {
+    const { address, status } = monitor;
+    const state = isDown(monitor) ? text.down(status ?? 0) : status === null ? text.checking : monitor.failures > 0 ? text.retrying : text.up;
+    const row = createEntry(address.replace(/^https?:\/\//, ''), state, () => setMonitors(monitors.filter(other => other.address !== address)));
+    if (isDown(monitor)) row.dataset.problem = 'true';
+    return row;
+  });
+  getElement('monitor-list').replaceChildren(...rows);
+  showCounts();
+}
+
+async function check(island: Island, address: string): Promise<void> {
+  const result = await shellExec(island.helper(), ['--check', address]);
+  const current = monitors.find(monitor => monitor.address === address);
+  if (!current || result.code !== 0) return;
+  const { monitor, change } = recordStatus(current, Number(result.stdout) || 0);
+  setMonitors(monitors.map(other => (other.address === address ? monitor : other)));
+  if (change) island.alert(text.siteChanged[change](address.replace(/^https?:\/\//, '')));
+}
+
+function setUpMonitors(island: Island, repeat: (task: () => Promise<void>, pause: number) => void): void {
+  const field = getElement('monitor-field') as HTMLInputElement;
+  field.placeholder = field.ariaLabel = text.addressHint;
+  field.addEventListener('input', () => field.setCustomValidity(''));
+  getElement('monitor-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const address = parseAddress(field.value);
+    field.setCustomValidity(address ? '' : text.addressRefused);
+    getElement('monitor-note').textContent = address ? (monitors.length >= MOST_MONITORS ? text.listFull : '') : text.addressRefused;
+    if (!address) return;
+    field.value = '';
+    setMonitors(addMonitor(monitors, address));
+    check(island, address).catch(island.report);
+  });
+  setMonitors(monitors);
+  repeat(async () => {
+    await Promise.all(monitors.map(monitor => check(island, monitor.address)));
+  }, CHECK_PAUSE);
+}
+
+// Panels that are opened from the More button and go back to it.
+function setUpPage(island: Island, name: ExtraPanel, heading: string, opener = `open-${name}`): void {
+  getElement(opener).addEventListener('click', () => island.open(name));
+  getElement(`${name}-back`).addEventListener('click', () => (name === 'more' ? island.close() : island.open('more')));
+  getElement(`${name}-back`).title = getElement(`${name}-back`).ariaLabel = text.back;
+  getElement(`${name}-heading`).textContent = heading;
+}
+
 export function setUpExtras(island: Island, repeat: (task: () => Promise<void>, pause: number) => void): void {
   getElement('open-calendar').addEventListener('click', () => {
     showCalendar();
@@ -69,4 +146,11 @@ export function setUpExtras(island: Island, repeat: (task: () => Promise<void>, 
   showCalendar();
   setInterval(showCalendar, 60_000);
   repeat(() => readFeed(island), CALENDAR_PAUSE);
+
+  setUpPage(island, 'more', text.more);
+  getElement('open-more').title = getElement('open-more').ariaLabel = text.more;
+  setUpPage(island, 'monitors', text.monitors);
+  getElement('monitors-label').textContent = text.monitors;
+  getElement('monitor-add').textContent = text.add;
+  setUpMonitors(island, repeat);
 }

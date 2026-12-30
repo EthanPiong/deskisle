@@ -125,7 +125,7 @@ function showNotice(kind: Notice): boolean {
   return true;
 }
 
-function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up' | 'account' | 'container' | 'device', message: string): void {
+function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up' | 'account' | 'container' | 'device' | 'monitor', message: string): void {
   getElement('alert').dataset.kind = kind;
   showText('alert-message', message);
   showNotice('alert');
@@ -156,7 +156,7 @@ async function updateVisibility(): Promise<void> {
     if (!isDesktopInView) hover = updateIsland(hover, cursor, area, now);
     if (panel && !notice) panelHover = updateIsland(panelHover, cursor, area, now);
     // Typing keeps the list open even when the mouse has moved away.
-    const isSearching = (panel === 'ports' || panel === 'account-name') && document.hasFocus() && document.activeElement instanceof HTMLInputElement;
+    const isSearching = (panel === 'ports' || panel === 'account-name' || panel === 'monitors') && document.hasFocus() && document.activeElement instanceof HTMLInputElement;
     if (!panelHover.raised && !isSearching) panel = null;
   }
   if (notice && now > notice.until) notice = null;
@@ -1259,7 +1259,7 @@ showFace('summary', false).catch(reportError);
 repeat(syncWindow, 1000);
 repeat(updateVisibility, 80);
 repeat(watchDesktop, 5000);
-setUpExtras({ helper: getHelper, open: openPanel, close: () => (panel = null), report: reportError }, repeat);
+setUpExtras({ helper: getHelper, open: openPanel, close: () => (panel = null), report: reportError, alert: message => showAlert('monitor', message) }, repeat);
 syncApprovals().catch(reportError);
 if (DOCKER_PROGRAM) repeat(readContainers, 10_000);
 // The reset notice needs fresh usage, so it is read once a minute; cswap caches what it fetched.

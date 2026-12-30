@@ -88,6 +88,7 @@ static class DesktopWatch
         }
         Console.OutputEncoding = new UTF8Encoding(false);
         if (arguments.Length == 1 && arguments[0] == "--calendar") return Web.Calendar();
+        if (arguments.Length == 2 && arguments[0] == "--check") return Web.Check(arguments[1]);
         if (arguments.Length == 1 && arguments[0] == "--permit")
         {
             Approvals.Ask(Console.OpenStandardInput());

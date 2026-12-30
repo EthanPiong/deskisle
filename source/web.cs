@@ -34,6 +34,27 @@ static class Web
         }
     }
 
+    // Only whether the address answers matters, so the body is never read.
+    public static int Check(string address)
+    {
+        int status = 0;
+        if (address.StartsWith("http://", StringComparison.Ordinal) || address.StartsWith("https://", StringComparison.Ordinal))
+        {
+            try
+            {
+                using (var response = (HttpWebResponse)Create(address).GetResponse()) status = (int)response.StatusCode;
+            }
+            catch (WebException problem)
+            {
+                var response = problem.Response as HttpWebResponse;
+                if (response != null) status = (int)response.StatusCode;
+            }
+            catch (UriFormatException) { }
+        }
+        Console.Write(status);
+        return 0;
+    }
+
     // The address is put in this file by hand; it is not part of the project.
     public static int Calendar()
     {
