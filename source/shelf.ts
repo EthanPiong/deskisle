@@ -16,15 +16,6 @@ export function encodePath(path: string): string {
   return btoa(String.fromCharCode(...new TextEncoder().encode(path)));
 }
 
-export function readFiles(output: string): string[] {
-  try {
-    const { files } = JSON.parse(output);
-    return Array.isArray(files) ? files.filter(isPath) : [];
-  } catch {
-    return [];
-  }
-}
-
 export const newFiles = (shelf: string[], copied: string[]): string[] => [...new Set(copied)].filter(path => !shelf.includes(path));
 
 export const removeFiles = (shelf: string[], gone: string[]): string[] => shelf.filter(path => !gone.includes(path));

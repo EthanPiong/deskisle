@@ -2,7 +2,7 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { shellExec } from 'zebar';
 import { addMonitor, editMonitor, isDown, parseAddress, readMonitors, recordStatus, worstFirst, type Monitor } from './monitors.ts';
-import { addFiles, encodePath, fileName, newFiles, readFiles, readShelf, removeFiles } from './shelf.ts';
+import { addFiles, encodePath, fileName, newFiles, readShelf, removeFiles } from './shelf.ts';
 import { text } from './text.ts';
 
 export type ExtraPanel = 'more' | 'monitors' | 'files';
@@ -251,7 +251,9 @@ function setShelf(island: Island, next: string[]): void {
     return row;
   });
   getElement('file-list').replaceChildren(...rows);
-  getElement('files-note').textContent = shelf.length === 0 ? text.shelfEmpty : text.shelfHint;
+  getElement('files-note').textContent = shelf.length === 0 ? '' : text.shelfHint;
+  getElement('shelf-empty').hidden = shelf.length > 0;
+  (getElement('files-empty') as HTMLButtonElement).disabled = shelf.length === 0;
   getElement('files-count').textContent = shelf.length > 0 ? String(shelf.length) : '';
 }
 
@@ -281,16 +283,19 @@ async function setUpShelf(island: Island): Promise<void> {
       toggle.ariaChecked = String(isOn(key));
     });
   }
-  getElement('files-paste').textContent = text.addCopied;
-  getElement('files-paste').addEventListener('click', () => {
-    shellExec(island.helper(), ['--pasted']).then(result => {
-      const found = readFiles(result.stdout);
-      if (found.length > 0) setShelf(island, addFiles(shelf, found));
-      else getElement('files-note').textContent = text.nothingCopied;
-    }, island.report);
-  });
-  getElement('files-empty').textContent = text.clearAll;
-  getElement('files-empty').addEventListener('click', () => setShelf(island, []));
+  const empty = getElement('files-empty');
+  empty.title = empty.ariaLabel = text.clearAll;
+  empty.addEventListener('click', () => setShelf(island, []));
+  getElement('shelf-empty').textContent = text.shelfEmpty;
+  const settings = getElement('shelf-settings');
+  settings.title = settings.ariaLabel = text.shelfSettings;
+  const showOptions = (isOpen: boolean) => {
+    getElement('shelf-options').hidden = !isOpen;
+    settings.ariaExpanded = String(isOpen);
+  };
+  settings.addEventListener('click', () => showOptions(getElement('shelf-options').hidden === true));
+  // Every visit starts with the files, not the settings.
+  getElement('open-files').addEventListener('click', () => showOptions(false));
   const button = getElement('open-files');
   onDragStart(button, HOLD_TIME, () => {
     if (shelf.length === 0) return;

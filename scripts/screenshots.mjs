@@ -118,6 +118,11 @@ await send({ copied: ['C:\\\\demo\\\\invoice.pdf', 'C:\\\\demo\\\\logo.png'] });
 await sleep(900);
 await still('collected');
 await sleep(3000);
+await extra('shelf-empty', "document.getElementById('open-files').click(); document.getElementById('files-empty').click()");
+await send({ copied: ['C:\\\\demo\\\\invoice.pdf', 'C:\\\\demo\\\\logo.png'] });
+await sleep(3500);
+await extra('shelf-settings', "document.getElementById('shelf-settings').click()");
+await run("document.getElementById('shelf-settings').click()");
 await extra('shelf', "document.getElementById('open-files').click()");
 
 const chunk = (type, data) => {

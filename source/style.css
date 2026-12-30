@@ -1738,6 +1738,7 @@ small {
 }
 
 #files .option {
+  box-sizing: border-box;
   justify-content: space-between;
   width: 280px;
 }
@@ -1756,4 +1757,46 @@ small {
 #files .entry button {
   flex: 1 1 0;
   justify-content: center;
+}
+
+#files header {
+  width: 280px;
+}
+
+#files .actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+#files-empty:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#shelf-settings[aria-expanded='true'] {
+  background: var(--button-pointed);
+}
+
+#shelf-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#shelf-empty {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 280px;
+  height: 66px;
+  border: 1px dashed var(--track);
+  border-radius: 12px;
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+#settings-note:empty,
+#files-note:empty {
+  display: none;
 }

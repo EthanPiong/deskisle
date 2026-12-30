@@ -87,7 +87,6 @@ static class DesktopWatch
             return 0;
         }
         Console.OutputEncoding = new UTF8Encoding(false);
-        if (arguments.Length == 1 && arguments[0] == "--pasted") return Shelf.Pasted();
         if (arguments.Length == 2 && arguments[0] == "--copy") return Shelf.Copy(arguments[1]);
         if (arguments.Length >= 2 && arguments[0] == "--drag")
         {

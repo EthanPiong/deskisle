@@ -27,15 +27,6 @@ static class Shelf
         return Path.IsPathRooted(path) && (File.Exists(path) || Directory.Exists(path)) ? path : null;
     }
 
-    // The files that were copied in Explorer.
-    public static int Pasted()
-    {
-        string[] files = new string[0];
-        Apartment(() => files = Clipboard.ContainsFileDropList() ? Clipboard.GetFileDropList().Cast<string>().ToArray() : files);
-        Console.Write(new JavaScriptSerializer().Serialize(new { files }));
-        return 0;
-    }
-
     public static int Copy(string encoded)
     {
         string path = Existing(encoded);

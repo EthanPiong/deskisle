@@ -119,7 +119,7 @@ Two of the tools are these.
   <img src="docs/images/more.png" width="100%" alt="The More list with four tools">
 </p>
 
-- **File shelf** gathers files from different folders. Press `Ctrl+C` on files in Explorer and they are added, with a notice you can undo. Cut files are left alone. When the shelf has its own button on the bar, hold that button and drag to drop everything at once. Each file is copied and the original stays. You can turn off collecting or keep the files after a drop.
+- **File shelf** gathers files from different folders. Press `Ctrl+C` on files in Explorer and they are added, with a notice you can undo. Cut files are left alone. When the shelf has its own button on the bar, hold that button and drag to drop everything at once. Each file is copied and the original stays. The gear in the panel turns collecting off or keeps the files after a drop. The bin clears the shelf.
 - **Site monitor** checks up to 10 addresses every minute. Add, edit or remove them in the list. An icon shows whether each is up, being retried or down. The ones that need a look come first. It tells you when one fails twice in a row and when it comes back. It only works while your PC is on.
 
 
@@ -132,7 +132,7 @@ Two of the tools are these.
 </p>
 
 <p align="center">
-  <img src="docs/images/shelf.png" width="100%" alt="The file shelf with two files and its two switches">
+  <img src="docs/images/shelf.png" width="100%" alt="The file shelf with two files">
 </p>
 
 ## Also on the bar

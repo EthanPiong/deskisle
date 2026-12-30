@@ -36,10 +36,6 @@
           },
           {
             "program": "desktop-watch.exe",
-            "argsRegex": "^--pasted$"
-          },
-          {
-            "program": "desktop-watch.exe",
             "argsRegex": "^--(copy [A-Za-z0-9+/]+={0,2}|drag( [A-Za-z0-9+/]+={0,2}){1,30})$"
           },
           {

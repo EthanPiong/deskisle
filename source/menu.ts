@@ -51,7 +51,7 @@ export function showSettings(): void {
     return row;
   });
   getElement('settings-list').replaceChildren(...rows);
-  getElement('settings-note').textContent = text.pinHint;
+  getElement('settings-note').textContent = '';
 }
 
 export const setUpPins = showPins;
