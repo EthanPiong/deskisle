@@ -106,7 +106,7 @@ await send({ requests: [] });
 await sleep(900);
 await run("for (const [address] of [['shop.example.com'], ['staging.example.com'], ['docs.example.com']]) { document.getElementById('monitor-field').value = address; document.getElementById('monitor-form').requestSubmit(); } localStorage.setItem('files', JSON.stringify(['C:\\\\demo\\\\invoice.pdf']))");
 await extra('more', "document.getElementById('open-more').click()");
-await run("document.getElementById('monitor-field').value = 'staging.example.com/x'; document.getElementById('monitor-list').querySelector('li:last-child button').click(); document.getElementById('monitor-field').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+await run("document.querySelector('#monitor-list li:last-child button').click()");
 await extra('monitor', "document.getElementById('open-more').click(); document.getElementById('open-monitors').click()");
 
 const chunk = (type, data) => {

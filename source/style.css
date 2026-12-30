@@ -1674,3 +1674,16 @@ small {
 #monitors .entry {
   width: 320px;
 }
+
+#monitor-list input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--button-pointed);
+  color: inherit;
+  font: inherit;
+  user-select: text;
+}

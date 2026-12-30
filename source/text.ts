@@ -22,7 +22,6 @@ export const text = {
   addressHint: 'Address to watch',
   addressRefused: 'Use an http or https address',
   edit: (name: string) => `Edit ${name}`,
-  editHint: 'Press Esc to keep the old address',
   alreadyWatched: 'That address is already watched',
   siteState: { checking: 'Checking', retrying: 'Retrying', up: 'Up' },
   siteSummary: (down: number, up: number) => `${down} down · ${up} up`,
