@@ -95,14 +95,14 @@ Search by name or number. `LAN` means the port is reachable from the network.
 
 ## Camera and microphone
 
-When a program starts using your camera or microphone, the island turns green or orange and names it. It stays for 10 seconds or until you close it. A small mark stays on the bar while the device is in use.
+When a program starts using your camera or microphone, the island shows a green or orange mark and names the program. It stays for 10 seconds or until you close it. A small mark stays on the bar while the device is in use.
 
 <p align="center">
-  <img src="docs/images/camera.png" width="100%" alt="Green notice saying the camera is on">
+  <img src="docs/images/camera.png" width="100%" alt="Notice with a green mark saying the camera is on">
 </p>
 
 <p align="center">
-  <img src="docs/images/microphone.png" width="100%" alt="Orange notice saying the microphone is on">
+  <img src="docs/images/microphone.png" width="100%" alt="Notice with an orange mark saying the microphone is on">
 </p>
 
 ## More

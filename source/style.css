@@ -1487,10 +1487,7 @@ small {
   --alarm: var(--accent-countdown);
   gap: 12px;
   height: var(--alarm-height);
-  padding: 0 10px;
-  border-radius: calc(var(--island-height) / 2);
-  background: var(--alarm);
-  color: var(--on-battery);
+  padding: 0 12px 0 9px;
 }
 
 #watching[data-device='camera'] {
@@ -1505,12 +1502,12 @@ small {
 .pulse {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: var(--on-battery);
+  background: color-mix(in srgb, var(--alarm) 18%, transparent);
   color: var(--alarm);
-  animation: alarm 1.2s ease-out infinite;
+  animation: alarm 2.4s ease-in-out infinite;
 }
 
 .pulse .icon {
@@ -1525,41 +1522,55 @@ small {
 .watching-words {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   max-width: 300px;
 }
 
 #watching-title {
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 #watching-programs {
+  padding-left: 14px;
   overflow: hidden;
+  color: var(--text-soft);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
 }
 
 #watching-close {
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-left: 4px;
+  width: 22px;
+  height: 22px;
+  margin-left: 14px;
   border-radius: 50%;
-  background: rgb(0 0 0 / 18%);
-  font-size: 16px;
-  font-weight: 700;
+  background: var(--button);
+  color: var(--text-soft);
+  font-size: 15px;
 }
 
 @keyframes alarm {
-  from {
-    box-shadow: 0 0 0 0 rgb(0 0 0 / 45%);
+  50% {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--alarm) 35%, transparent);
   }
+}
 
-  to {
-    box-shadow: 0 0 0 9px rgb(0 0 0 / 0%);
-  }
+/* The dot macOS shows while a camera or microphone is on. */
+#watching-title::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--alarm);
+  vertical-align: 1px;
+}
+
+#watching[data-over] #watching-title::before {
+  background: var(--text-faint);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1574,13 +1585,14 @@ small {
   width: 22px;
   height: 22px;
   border-radius: 11px;
-  color: var(--on-battery);
 }
 
 #microphone-use {
-  background: var(--accent-countdown);
+  color: var(--accent-countdown);
+  background: color-mix(in srgb, var(--accent-countdown) 18%, transparent);
 }
 
 #camera-use {
-  background: var(--accent-good);
+  color: var(--accent-good);
+  background: color-mix(in srgb, var(--accent-good) 18%, transparent);
 }
