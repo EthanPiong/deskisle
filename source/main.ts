@@ -505,13 +505,29 @@ function createSessionRow({ id, folder, state, at, seen, window, tab, pid }: Ses
 
 function showSessions(): void {
   const waiting = countWaiting(sessions);
-  const button = getElement('open-sessions');
-  button.hidden = sessions.length === 0;
-  button.toggleAttribute('data-waiting', waiting > 0);
-  showText('session-count', String(waiting));
-  describe('open-sessions', text.sessionsWaiting(waiting));
+  showClaudeButton();
+  for (const tab of document.querySelectorAll('[data-tab="sessions"]')) tab.textContent = text.sessionsTab(waiting);
+  showText('session-none', sessions.length === 0 ? text.noSessions : '');
   getElement('session-list').replaceChildren(...sortSessions(sessions).slice(0, LARGEST_SESSION_LIST).map(createSessionRow));
-  if (sessions.length === 0 && panel === 'sessions') panel = null;
+}
+
+// Sessions waiting for you take the number; otherwise it says how many accounts there are.
+function showClaudeButton(): void {
+  const waiting = countWaiting(sessions);
+  const button = getElement('open-accounts');
+  button.hidden = !CSWAP_PROGRAM && sessions.length === 0;
+  button.toggleAttribute('data-waiting', waiting > 0);
+  showText('account-count', waiting > 0 ? String(waiting) : accounts.length > 0 ? String(accounts.length) : '');
+  describe('open-accounts', waiting > 0 ? text.sessionsWaiting(waiting) : text.accountCount(accounts.length));
+}
+
+function openClaude(tab: 'accounts' | 'sessions'): void {
+  if (tab === 'sessions' || !CSWAP_PROGRAM) {
+    showSessions();
+    return openPanel('sessions');
+  }
+  openPanel('accounts');
+  if (!isSwitching) refreshAccounts().catch(reportError);
 }
 
 function announce(event: SessionEvent): void {
@@ -894,8 +910,7 @@ function createAccountRow(account: Account): HTMLLIElement {
 function showAccounts(): void {
   // Rebuilding the rows would drop the one being dragged.
   if (isDragging) return;
-  showText('account-count', accounts.length > 0 ? String(accounts.length) : '');
-  describe('open-accounts', text.accountCount(accounts.length));
+  showClaudeButton();
   getElement('account-list').replaceChildren(...accounts.map(createAccountRow));
   getElement('auto-switch').ariaChecked = String(isAutoSwitch);
 }
@@ -1017,10 +1032,7 @@ function setUpControls(): void {
     getSearch().value = '';
     showPorts();
   });
-  onClick('open-accounts', () => {
-    openPanel('accounts');
-    if (!isSwitching) refreshAccounts().catch(reportError);
-  });
+  onClick('open-accounts', () => openClaude(countWaiting(sessions) > 0 ? 'sessions' : 'accounts'));
   onClick('open-account-settings', () => {
     openPanel('account-settings');
     readThreshold().catch(reportError);
@@ -1041,10 +1053,12 @@ function setUpControls(): void {
   getNameField().addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing) saveName().catch(reportError);
   });
-  onClick('open-sessions', () => {
-    showSessions();
-    openPanel('sessions');
-  });
+  for (const tab of document.querySelectorAll<HTMLElement>('[data-tab]')) {
+    const name = tab.dataset.tab === 'sessions' ? 'sessions' : 'accounts';
+    tab.ariaSelected = String(tab.closest('.face')?.id === name);
+    if (name === 'accounts') tab.textContent = text.accountsTab;
+    tab.addEventListener('click', () => openClaude(name));
+  }
   onClick('session-open', () => openSession().catch(reportError));
   onClick('session-message', () => (notice = null));
   onClick('session-alerts', toggleSessionAlerts);
@@ -1095,7 +1109,7 @@ function setUpControls(): void {
   for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers', 'ports', 'accounts', 'sessions']) describe(`${id}-back`, text.back);
   showText('inbox-heading', text.notifications);
   showText('ports-heading', text.ports);
-  showText('accounts-heading', text.accounts);
+  showText('accounts-heading', text.claudeCode);
   describe('open-account-settings', text.accountSettings);
   describe('account-settings-back', text.back);
   showText('account-settings-heading', text.accountSettings);
@@ -1119,7 +1133,7 @@ function setUpControls(): void {
     }),
   );
   showText('session-open', text.open);
-  showText('sessions-heading', text.sessions);
+  showText('sessions-heading', text.claudeCode);
   showText('alerts-label', text.sessionAlerts);
   showText('alerts-hint', text.sessionAlertsHint);
   describe('session-alerts', text.sessionAlerts);
@@ -1164,7 +1178,6 @@ repeat(watchDesktop, 5000);
 if (DOCKER_PROGRAM) repeat(readContainers, 10_000);
 // The reset notice needs fresh usage, so it is read once a minute; cswap caches what it fetched.
 if (CSWAP_PROGRAM) {
-  getElement('open-accounts').hidden = false;
   showAccounts();
   repeat(watchAccounts, 60_000);
 }

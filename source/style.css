@@ -1203,7 +1203,7 @@ small {
   color: var(--accent-bad);
 }
 
-#open-sessions[data-waiting] {
+#open-accounts[data-waiting] #account-count {
   color: var(--accent-good);
 }
 
@@ -1268,4 +1268,31 @@ small {
 #session-list [data-state='working'] em,
 #session-list [data-seen] em {
   color: var(--text-soft);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--button);
+}
+
+.tabs button {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  height: 22px;
+  border-radius: 9px;
+  text-align: center;
+}
+
+.tabs [aria-selected='true'] {
+  background: var(--button-pointed);
+}
+
+#session-none:empty {
+  display: none;
 }
