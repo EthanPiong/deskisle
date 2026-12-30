@@ -94,6 +94,7 @@ static class DesktopWatch
         }) { IsBackground = true }.Start();
 
         bool? shown = null, quiet = null;
+        ReceiverBattery.Listen();
         var notifications = new BrowserNotifications();
         string lastProblem = null, lastPorts = null, lastBatteries = null;
         for (int check = 0; ; check++)

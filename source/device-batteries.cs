@@ -70,6 +70,8 @@ static class DeviceBatteries
         {
             if (found.IsConnected && found.Percent >= 0) batteries.Add(new Dictionary<string, object> { { "name", found.Name }, { "percent", found.Percent }, { "kind", found.Kind } });
         }
+        int? mouse = ReceiverBattery.Percent;
+        if (mouse != null) batteries.Add(new Dictionary<string, object> { { "name", "Machenike M721" }, { "percent", mouse }, { "kind", "mouse" } });
         return new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "batteries", batteries } });
     }
 }
