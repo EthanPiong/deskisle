@@ -85,13 +85,15 @@ const extra = async (name, steps) => {
   await still(name);
 };
 await send({ using: [{ device: 'camera', program: 'Teams' }] });
+await sleep(300);
+await sleep(1000);
 await sleep(900);
 await still('camera');
 await send({ using: [] });
 await click('#watching-close');
 await sleep(900);
 await send({ using: [{ device: 'microphone', program: 'chrome' }] });
-await sleep(900);
+await sleep(2200);
 await still('microphone');
 await click('#watching-close');
 await send({ using: [] });

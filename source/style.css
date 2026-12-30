@@ -1596,3 +1596,40 @@ small {
   color: var(--accent-good);
   background: color-mix(in srgb, var(--accent-good) 18%, transparent);
 }
+
+/* The icon sits in the middle at first. It slides left in step with the island opening. */
+#watching .pulse {
+  position: relative;
+  left: 0;
+  transition: left 460ms var(--opening, ease-out);
+}
+
+#watching[data-intro] .pulse {
+  left: calc(var(--face-width) / 2 - 25px);
+  animation: appear 600ms var(--opening, ease-out) both;
+}
+
+#watching .watching-words,
+#watching-close {
+  transition: opacity 300ms 140ms;
+}
+
+#watching[data-intro] .watching-words,
+#watching[data-intro] #watching-close {
+  opacity: 0;
+  transition: none;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #watching .pulse {
+    transition: none;
+    animation: none;
+  }
+}

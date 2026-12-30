@@ -47,6 +47,7 @@ import {
   type SiteNotification,
 } from './sites.ts';
 import { getIslandArea, reshape, slideIn, slideOut, syncWindow } from './stage.ts';
+import { RESHAPE_EASING } from './motion.ts';
 import { text } from './text.ts';
 import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 
@@ -139,8 +140,15 @@ async function showFace(next: Face, isAnimated: boolean): Promise<void> {
   island.dataset.from = face;
   face = next;
   for (const element of island.querySelectorAll<HTMLElement>('.face')) element.toggleAttribute('data-active', element.id === next);
-  const { offsetWidth, offsetHeight } = getElement(next);
-  await reshape(island, { width: offsetWidth, height: offsetHeight }, isAnimated);
+  const element = getElement(next);
+  const { offsetWidth, offsetHeight } = element;
+  // The camera and microphone notice starts as its icon alone and then opens out.
+  const isIntro = next === 'watching' && Date.now() < introUntil;
+  if (next === 'watching') {
+    element.style.setProperty('--face-width', `${offsetWidth}px`);
+    element.toggleAttribute('data-intro', isIntro);
+  }
+  await reshape(island, { width: isIntro ? offsetHeight : offsetWidth, height: offsetHeight }, isAnimated);
 }
 
 async function updateVisibility(): Promise<void> {
@@ -629,6 +637,8 @@ async function decideRequest(decision: 'allow' | 'deny'): Promise<void> {
 
 let lastUsage: Usage = { microphone: [], camera: [] };
 let announced: Usage = lastUsage;
+const INTRO_TIME = 1100;
+let introUntil = 0;
 
 // A microphone or camera that comes on is announced in full colour, as it is easy to miss otherwise.
 function announceUsage(usage: Usage): void {
@@ -644,7 +654,9 @@ function announceUsage(usage: Usage): void {
   getElement('watching').toggleAttribute('data-over', isOver);
   showText('watching-title', text.watching(devices, isOver));
   showText('watching-programs', [...new Set(devices.flatMap(device => announced[device]))].join(', '));
-  if (isNew) showNotice('watching');
+  // A second device joining a notice that is already open does not fold it up again.
+  const isOpening = isNew && notice?.kind !== 'watching';
+  if (isNew && showNotice('watching') && isOpening) introUntil = Date.now() + INTRO_TIME;
 }
 
 function showUsage(usage: Usage): void {
@@ -1169,6 +1181,7 @@ function setUpControls(): void {
   onClick('session-open', () => openSession().catch(reportError));
   onClick('session-message', () => (notice = null));
   onClick('watching-close', () => (notice = null));
+  getElement('watching').style.setProperty('--opening', RESHAPE_EASING);
   describe('watching-close', text.close);
   onClick('session-alerts', toggleSessionAlerts);
   onClick('keep-going', () => toggleKeepGoing().catch(reportError));
