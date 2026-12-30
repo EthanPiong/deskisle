@@ -1,5 +1,10 @@
 export const text = {
   offline: 'Offline',
+  undo: 'Undo',
+  clearAll: 'Clear all',
+  collected: (name: string, added: number, total: number) => `Added ${added > 1 ? `${added} files` : name} · ${total} on shelf`,
+  filesCount: (count: number) => `${count} ${count > 1 ? 'files' : 'file'}`,
+  shelfOptions: { 'shelf-collect': 'Collect copied files', 'shelf-clear': 'Empty after dropping' },
   settings: 'Bar settings',
   features: { countdown: 'Timer', ports: 'Ports', accounts: 'Claude Code', containers: 'Docker', files: 'File shelf', monitors: 'Site monitor', sites: 'Site notifications' },
   pinHint: 'On: on the bar. Off: under More.',

@@ -1711,3 +1711,49 @@ small {
   display: flex;
   flex: none;
 }
+
+#collected {
+  gap: 10px;
+  padding: 0 4px 0 14px;
+}
+
+#collected-message {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+#collected-undo {
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--button-pointed);
+  font-weight: 700;
+}
+
+#open-files[data-holding] {
+  background: var(--accent-good);
+  color: var(--on-battery);
+}
+
+#files .option {
+  justify-content: space-between;
+  width: 280px;
+}
+
+#file-list {
+  max-height: 200px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+
+#file-list li {
+  flex: none;
+}
+
+#files .entry button {
+  flex: 1 1 0;
+  justify-content: center;
+}

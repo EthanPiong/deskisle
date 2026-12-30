@@ -113,6 +113,13 @@ await run("document.getElementById('island').dispatchEvent(new MouseEvent('conte
 await sleep(900);
 await still('settings');
 
+await run("document.getElementById('settings-back').click()");
+await send({ copied: ['C:\\\\demo\\\\invoice.pdf', 'C:\\\\demo\\\\logo.png'] });
+await sleep(900);
+await still('collected');
+await sleep(3000);
+await extra('shelf', "document.getElementById('open-files').click()");
+
 const chunk = (type, data) => {
   const body = Buffer.concat([Buffer.from(type), data]);
   const out = Buffer.alloc(body.length + 8);

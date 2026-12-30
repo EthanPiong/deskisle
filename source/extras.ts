@@ -2,7 +2,7 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { shellExec } from 'zebar';
 import { addMonitor, editMonitor, isDown, parseAddress, readMonitors, recordStatus, worstFirst, type Monitor } from './monitors.ts';
-import { addFiles, encodePath, fileName, readFiles, readShelf } from './shelf.ts';
+import { addFiles, encodePath, fileName, newFiles, readFiles, readShelf, removeFiles } from './shelf.ts';
 import { text } from './text.ts';
 
 export type ExtraPanel = 'more' | 'monitors' | 'files';
@@ -13,6 +13,8 @@ export interface Island {
   close: () => void;
   report: (error: unknown) => void;
   alert: (message: string) => void;
+  collected: () => void;
+  dismiss: () => void;
 }
 
 const getElement = (id: string): HTMLElement => document.getElementById(id)!;
@@ -180,8 +182,52 @@ function setUpMonitors(island: Island, repeat: (task: () => Promise<void>, pause
 }
 
 const FILES_KEY = 'files';
+const COLLECT_KEY = 'shelf-collect';
+const CLEAR_KEY = 'shelf-clear';
 const DRAG_DISTANCE = 6;
+const HOLD_TIME = 400;
 let shelf = readShelf(localStorage.getItem(FILES_KEY));
+let beforeCollecting = shelf;
+
+const isOn = (key: string): boolean => localStorage.getItem(key) !== 'off';
+
+// Files are dragged out by the helper. It reports whether they were dropped somewhere.
+async function dragOut(island: Island, paths: string[]): Promise<void> {
+  const { code } = await shellExec(island.helper(), ['--drag', ...paths.map(encodePath)]);
+  if (code === 2) getElement('files-note').textContent = text.fileGone;
+  if (code === 0 && isOn(CLEAR_KEY)) setShelf(island, removeFiles(shelf, paths));
+}
+
+// Pressing and moving, or holding still for a moment when asked, starts a drag. The press must then not also count as a click.
+function onDragStart(element: HTMLElement, holdTime: number | null, start: () => void): void {
+  let pressed: { x: number; y: number } | null = null;
+  let timer = 0;
+  let isDragged = false;
+  const release = () => {
+    pressed = null;
+    clearTimeout(timer);
+    delete element.dataset.holding;
+  };
+  const begin = () => {
+    release();
+    isDragged = true;
+    start();
+  };
+  element.addEventListener('pointerdown', event => {
+    isDragged = false;
+    if (event.button !== 0) return;
+    pressed = { x: event.clientX, y: event.clientY };
+    if (holdTime !== null) timer = window.setTimeout(begin, holdTime);
+  });
+  element.addEventListener('pointermove', event => {
+    if (pressed && event.buttons & 1 && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) >= DRAG_DISTANCE) begin();
+  });
+  element.addEventListener('pointerup', release);
+  element.addEventListener('pointerleave', release);
+  element.addEventListener('click', event => {
+    if (isDragged) event.stopImmediatePropagation();
+  }, true);
+}
 
 function setShelf(island: Island, next: string[]): void {
   shelf = next;
@@ -191,26 +237,11 @@ function setShelf(island: Island, next: string[]): void {
     const file = createElement('button', fileName(path));
     file.className = 'file';
     file.title = text.fileHint(path);
-    const run = (action: string) => shellExec(island.helper(), [action, encodePath(path)]).then(result => {
-      if (result.code !== 0) getElement('files-note').textContent = text.fileGone;
-    }, island.report);
-    let start: { x: number; y: number } | null = null;
-    // Starting a drag ends the press on the island, which must not also count as a click.
-    let isDraggedOut = false;
-    file.addEventListener('pointerdown', event => {
-      start = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
-      isDraggedOut = false;
-    });
-    file.addEventListener('pointermove', event => {
-      if (!start || !(event.buttons & 1) || Math.hypot(event.clientX - start.x, event.clientY - start.y) < DRAG_DISTANCE) return;
-      start = null;
-      isDraggedOut = true;
-      run('--drag');
-    });
+    onDragStart(file, null, () => dragOut(island, [path]).catch(island.report));
     file.addEventListener('click', () => {
-      if (isDraggedOut) return;
-      run('--copy');
-      getElement('files-note').textContent = text.fileCopied;
+      shellExec(island.helper(), ['--copy', encodePath(path)]).then(({ code }) => {
+        getElement('files-note').textContent = code === 0 ? text.fileCopied : text.fileGone;
+      }, island.report);
     });
     const forget = createElement('button', '×');
     forget.className = 'forget';
@@ -224,7 +255,32 @@ function setShelf(island: Island, next: string[]): void {
   getElement('files-count').textContent = shelf.length > 0 ? String(shelf.length) : '';
 }
 
+// Called with what was just copied in Explorer.
+export let collect: (copied: string[]) => void = () => {};
+
 async function setUpShelf(island: Island): Promise<void> {
+  collect = copied => {
+    const added = newFiles(shelf, copied);
+    if (!isOn(COLLECT_KEY) || added.length === 0) return;
+    beforeCollecting = shelf;
+    setShelf(island, addFiles(shelf, added));
+    getElement('collected-message').textContent = text.collected(fileName(added[0]!), added.length, shelf.length);
+    island.collected();
+  };
+  getElement('collected-undo').textContent = text.undo;
+  getElement('collected-undo').addEventListener('click', () => {
+    setShelf(island, beforeCollecting);
+    island.dismiss();
+  });
+  for (const [id, key, label] of [['shelf-collect', COLLECT_KEY, 'collect-label'], ['shelf-clear', CLEAR_KEY, 'clear-label']] as const) {
+    const toggle = getElement(id);
+    toggle.ariaChecked = String(isOn(key));
+    getElement(label).textContent = toggle.ariaLabel = text.shelfOptions[key];
+    toggle.addEventListener('click', () => {
+      localStorage.setItem(key, isOn(key) ? 'off' : 'on');
+      toggle.ariaChecked = String(isOn(key));
+    });
+  }
   getElement('files-paste').textContent = text.addCopied;
   getElement('files-paste').addEventListener('click', () => {
     shellExec(island.helper(), ['--pasted']).then(result => {
@@ -232,6 +288,20 @@ async function setUpShelf(island: Island): Promise<void> {
       if (found.length > 0) setShelf(island, addFiles(shelf, found));
       else getElement('files-note').textContent = text.nothingCopied;
     }, island.report);
+  });
+  getElement('files-empty').textContent = text.clearAll;
+  getElement('files-empty').addEventListener('click', () => setShelf(island, []));
+  const button = getElement('open-files');
+  onDragStart(button, HOLD_TIME, () => {
+    if (shelf.length === 0) return;
+    button.dataset.holding = 'true';
+    getElement('files-count').textContent = text.filesCount(shelf.length);
+    dragOut(island, shelf)
+      .finally(() => {
+        delete button.dataset.holding;
+        getElement('files-count').textContent = shelf.length > 0 ? String(shelf.length) : '';
+      })
+      .catch(island.report);
   });
   setShelf(island, shelf);
   await getCurrentWebview().onDragDropEvent(({ payload }) => {
@@ -255,6 +325,6 @@ export function setUpExtras(island: Island, repeat: (task: () => Promise<void>, 
   setUpPage(island, 'monitors', text.monitors);
   getElement('monitor-add').textContent = text.add;
   setUpMonitors(island, repeat);
-  setUpPage(island, 'files', text.files);
   setUpShelf(island).catch(island.report);
+  setUpPage(island, 'files', text.files);
 }

@@ -89,7 +89,12 @@ static class DesktopWatch
         Console.OutputEncoding = new UTF8Encoding(false);
         if (arguments.Length == 1 && arguments[0] == "--pasted") return Shelf.Pasted();
         if (arguments.Length == 2 && arguments[0] == "--copy") return Shelf.Copy(arguments[1]);
-        if (arguments.Length == 2 && arguments[0] == "--drag") return Shelf.Drag(arguments[1]);
+        if (arguments.Length >= 2 && arguments[0] == "--drag")
+        {
+            var files = new string[arguments.Length - 1];
+            Array.Copy(arguments, 1, files, 0, files.Length);
+            return Shelf.Drag(files);
+        }
         if (arguments.Length >= 2 && arguments[0] == "--check")
         {
             var addresses = new string[arguments.Length - 1];
@@ -149,6 +154,8 @@ static class DesktopWatch
                 if (alive != lastAlive) Console.Out.WriteLine(alive);
                 lastAlive = alive;
             }
+            string copied = Shelf.NewlyCopied();
+            if (copied != null) Console.Out.WriteLine(copied);
             if (check % ChecksPerNotificationRead == 0)
             {
                 // A passing problem with a file, device or process must not end the loop.

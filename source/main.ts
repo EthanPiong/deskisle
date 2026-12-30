@@ -31,9 +31,10 @@ import {
   type Quota,
 } from './accounts.ts';
 import { applyEvent, countWaiting, keepAlive, markSeen, readAlive, readSession, readStored, sortSessions, type Session, type SessionEvent } from './sessions.ts';
+import { readCopied } from './shelf.ts';
 import { canAllow, readRequests, type ApprovalRequest } from './approvals.ts';
 import { readUsage, startedUsing, type Usage } from './privacy.ts';
-import { setUpExtras, type ExtraPanel } from './extras.ts';
+import { collect, setUpExtras, type ExtraPanel } from './extras.ts';
 import { LOW_PERCENT, newLowBatteries, readBatteries, type DeviceBattery } from './batteries.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
@@ -56,7 +57,7 @@ declare const DOCKER_PROGRAM: string;
 declare const CSWAP_PROGRAM: string;
 
 type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites' | 'sessions' | 'permit' | 'settings' | ExtraPanel;
-type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session' | 'watching' | 'permit';
+type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session' | 'collected' | 'watching' | 'permit';
 type Face = 'summary' | Panel | Notice;
 
 const COUNTDOWN_MINUTES = [5, 15, 25, 45];
@@ -78,8 +79,8 @@ const LARGEST_DEVICE_LIST = 3;
 const CONFIRM_TIME = 4000;
 const THRESHOLD_SETTING = 'autoswitch.threshold';
 const THRESHOLDS = [80, 90, 95];
-const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000, session: 10_000, watching: 10_000, permit: 30_000 };
-const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, session: 2, alert: 3, watching: 4, permit: 5 };
+const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000, session: 10_000, collected: 3000, watching: 10_000, permit: 30_000 };
+const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, collected: 1, ask: 2, session: 2, alert: 3, watching: 4, permit: 5 };
 
 const providers = createProviderGroup({
   cpu: { type: 'cpu', refreshInterval: 2000 },
@@ -680,6 +681,8 @@ function readWatcher(output: string): void {
       showPorts();
       return;
     }
+    const copied = readCopied(output);
+    if (copied) return collect(copied);
     const devices = readBatteries(output);
     if (devices) return showDevices(devices);
     const waiting = readRequests(output);
@@ -1318,7 +1321,7 @@ showFace('summary', false).catch(reportError);
 repeat(syncWindow, 1000);
 repeat(updateVisibility, 80);
 repeat(watchDesktop, 5000);
-setUpExtras({ helper: getHelper, open: openPanel, close: closePanel, report: reportError, alert: message => showAlert('monitor', message) }, repeat);
+setUpExtras({ helper: getHelper, open: openPanel, close: closePanel, report: reportError, alert: message => showAlert('monitor', message), collected: () => void showNotice('collected'), dismiss: () => (notice = null) }, repeat);
 syncApprovals().catch(reportError);
 if (DOCKER_PROGRAM) repeat(readContainers, 10_000);
 // The reset notice needs fresh usage, so it is read once a minute; cswap caches what it fetched.

@@ -1,5 +1,5 @@
 // Files put aside on the island. Only their paths are kept; the files stay where they are.
-export const MOST_FILES = 8;
+export const MOST_FILES = 30;
 const FULL_PATH = /^[A-Za-z]:\\/;
 
 const isPath = (value: unknown): value is string => typeof value === 'string' && FULL_PATH.test(value);
@@ -22,6 +22,19 @@ export function readFiles(output: string): string[] {
     return Array.isArray(files) ? files.filter(isPath) : [];
   } catch {
     return [];
+  }
+}
+
+export const newFiles = (shelf: string[], copied: string[]): string[] => [...new Set(copied)].filter(path => !shelf.includes(path));
+
+export const removeFiles = (shelf: string[], gone: string[]): string[] => shelf.filter(path => !gone.includes(path));
+
+export function readCopied(line: string): string[] | null {
+  try {
+    const { copied } = JSON.parse(line) ?? {};
+    return Array.isArray(copied) ? copied.filter(isPath) : null;
+  } catch {
+    return null;
   }
 }
 
