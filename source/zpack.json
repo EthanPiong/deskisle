@@ -80,7 +80,7 @@
           },
           {
             "program": "desktop-watch.exe",
-            "argsRegex": "^--focus [1-9][0-9]* [A-Za-z0-9+/]+={0,2}$"
+            "argsRegex": "^--focus [1-9][0-9]* [A-Za-z0-9+/]+={0,2} [0-9]+$"
           }
         ]
       },
@@ -90,7 +90,7 @@
           "anchor": "top_center",
           "offsetX": "0px",
           "offsetY": "-100px",
-          "width": "680px",
+          "width": "760px",
           "height": "52px",
           "monitorSelection": {
             "type": "primary"

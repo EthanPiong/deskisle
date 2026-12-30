@@ -22,6 +22,8 @@ static class SessionAlerts
         switch (Field(input, "hook_event_name"))
         {
             case "Stop": return "done";
+            case "UserPromptSubmit": return "working";
+            case "SessionEnd": return "ended";
             case "PreToolUse": return "question";
             case "StopFailure": return "limit";
             case "Notification": return Field(input, "notification_type") == "permission_prompt" ? "approval" : "question";
@@ -43,9 +45,12 @@ static class SessionAlerts
             if (name.Length > 40) name = name.Substring(0, 40);
             Directory.CreateDirectory(Folder);
             var fields = new Dictionary<string, object> { { "session", kind }, { "folder", name } };
+            fields["id"] = Field(input, "session_id");
             long window;
             string title;
-            SessionWindow.Find(out window, out title);
+            uint process;
+            SessionWindow.Find(out window, out title, out process);
+            if (process != 0) fields["pid"] = process;
             if (window != 0)
             {
                 fields["window"] = window;

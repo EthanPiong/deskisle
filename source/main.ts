@@ -30,7 +30,7 @@ import {
   type Account,
   type Quota,
 } from './accounts.ts';
-import { readSession, type SessionEvent } from './sessions.ts';
+import { applyEvent, countWaiting, keepAlive, markSeen, readAlive, readSession, readStored, sortSessions, type Session, type SessionEvent } from './sessions.ts';
 import { LOW_PERCENT, newLowBatteries, readBatteries, type DeviceBattery } from './batteries.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
@@ -50,7 +50,7 @@ import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 declare const DOCKER_PROGRAM: string;
 declare const CSWAP_PROGRAM: string;
 
-type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites';
+type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites' | 'sessions';
 type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session';
 type Face = 'summary' | Panel | Notice;
 
@@ -63,6 +63,8 @@ const SITES_KEY = 'sites';
 const AUTO_SWITCH_KEY = 'autoSwitch';
 const ACCOUNT_ORDER_KEY = 'accountOrder';
 const SESSION_ALERTS_KEY = 'sessionAlerts';
+const SESSIONS_KEY = 'sessions';
+const LARGEST_SESSION_LIST = 8;
 const HIDDEN_TOOLS_KEY = 'hiddenAccountTools';
 const DRAG_DISTANCE = 6;
 const KEEP_GOING_SETTING = 'claude.disableAccountDialog';
@@ -467,21 +469,70 @@ function toggleSessionAlerts(): void {
   getElement('session-alerts').ariaChecked = String(areSessionAlertsOn);
 }
 
-let sessionTarget: SessionEvent['target'] | null = null;
+let sessions = readStored(localStorage.getItem(SESSIONS_KEY));
+let noticeSession: string | null = null;
+let sessionTarget: { window: number; tab: string; pid: number } | null = null;
 
-function announce({ kind, folder, target }: SessionEvent): void {
-  if (!areSessionAlertsOn || !showNotice('session')) return;
-  sessionTarget = target ?? null;
+function setSessions(next: Session[]): void {
+  sessions = next;
+  // The tab title often sums up the conversation, so it is not written to disk.
+  localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions.map(session => ({ ...session, tab: '' }))));
+  showSessions();
+}
+
+function ageOf(at: number): string {
+  const minutes = Math.floor((Date.now() - at) / 60_000);
+  if (minutes < 1) return text.now;
+  return minutes < 60 ? text.minutesAgo(minutes) : text.hoursAgo(Math.floor(minutes / 60));
+}
+
+function createSessionRow({ id, folder, state, at, seen, window, tab, pid }: Session): HTMLLIElement {
+  const button = createElement('button', '');
+  button.type = 'button';
+  button.append(createElement('span', folder), createElement('small', `${text.sessionStates[state]} · ${ageOf(at)}`));
+  button.addEventListener('click', () => {
+    setSessions(markSeen(sessions, id));
+    panel = null;
+    if (window) openWindow({ window, tab, pid }).catch(reportError);
+  });
+  const row = document.createElement('li');
+  row.dataset.state = state;
+  row.toggleAttribute('data-seen', seen);
+  row.append(button);
+  return row;
+}
+
+function showSessions(): void {
+  const waiting = countWaiting(sessions);
+  const button = getElement('open-sessions');
+  button.hidden = sessions.length === 0;
+  button.toggleAttribute('data-waiting', waiting > 0);
+  showText('session-count', String(waiting));
+  describe('open-sessions', text.sessionsWaiting(waiting));
+  getElement('session-list').replaceChildren(...sortSessions(sessions).slice(0, LARGEST_SESSION_LIST).map(createSessionRow));
+  if (sessions.length === 0 && panel === 'sessions') panel = null;
+}
+
+function announce(event: SessionEvent): void {
+  setSessions(applyEvent(sessions, event, Date.now()));
+  const { kind, folder, target, id, pid = 0 } = event;
+  if (kind === 'working' || kind === 'ended' || !areSessionAlertsOn || !showNotice('session')) return;
+  noticeSession = id ?? null;
+  sessionTarget = target ? { ...target, pid } : null;
   showText('session-message', text.session[kind](folder));
   getElement('session-open').hidden = !sessionTarget;
+}
+
+async function openWindow({ window, tab, pid }: { window: number; tab: string; pid: number }): Promise<void> {
+  // An empty title still needs its place in the command.
+  await shellExec(getHelper(), ['--focus', String(window), tab || 'IA==', String(pid)]);
 }
 
 async function openSession(): Promise<void> {
   if (!sessionTarget) return;
   notice = null;
-  const { window, tab } = sessionTarget;
-  // An empty title still needs its place in the command.
-  await shellExec(getHelper(), ['--focus', String(window), tab || 'IA==']);
+  if (noticeSession) setSessions(markSeen(sessions, noticeSession));
+  await openWindow(sessionTarget);
 }
 
 let warnedDevices = new Set<string>();
@@ -516,6 +567,8 @@ function readWatcher(output: string): void {
     }
     const devices = readBatteries(output);
     if (devices) return showDevices(devices);
+    const alive = readAlive(output);
+    if (alive) return setSessions(keepAlive(sessions, alive));
     const session = readSession(output);
     if (session) return announce(session);
     const notification = readNotification(output);
@@ -939,7 +992,7 @@ function setUpControls(): void {
     selectProject(null);
     openPanel('containers');
   });
-  for (const id of ['music', 'countdown', 'inbox', 'sites', 'ports', 'accounts']) onClick(`${id}-back`, () => (panel = null));
+  for (const id of ['music', 'countdown', 'inbox', 'sites', 'ports', 'accounts', 'sessions']) onClick(`${id}-back`, () => (panel = null));
   onClick('open-ports', () => {
     isSystemShown = false;
     getSearch().value = '';
@@ -981,6 +1034,10 @@ function setUpControls(): void {
   getNameField().addEventListener('input', () => getNameField().setCustomValidity(''));
   getNameField().addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing) saveName().catch(reportError);
+  });
+  onClick('open-sessions', () => {
+    showSessions();
+    openPanel('sessions');
   });
   onClick('session-open', () => openSession().catch(reportError));
   onClick('session-message', () => (notice = null));
@@ -1029,7 +1086,7 @@ function setUpControls(): void {
     return button;
   });
   getElement('countdown-choices').replaceChildren(...choices, createCustomChoice(createChoice));
-  for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers', 'ports', 'accounts']) describe(`${id}-back`, text.back);
+  for (const id of ['music', 'countdown', 'inbox', 'sites', 'containers', 'ports', 'accounts', 'sessions']) describe(`${id}-back`, text.back);
   showText('inbox-heading', text.notifications);
   showText('ports-heading', text.ports);
   showText('accounts-heading', text.accounts);
@@ -1056,6 +1113,7 @@ function setUpControls(): void {
     }),
   );
   showText('session-open', text.open);
+  showText('sessions-heading', text.sessions);
   showText('alerts-label', text.sessionAlerts);
   showText('alerts-hint', text.sessionAlertsHint);
   describe('session-alerts', text.sessionAlerts);
@@ -1087,6 +1145,7 @@ function showTime(): void {
 
 setUpControls();
 setSites(sites);
+showSessions();
 providers.onOutput(showReadings);
 providers.onError(showReadings);
 showReadings();

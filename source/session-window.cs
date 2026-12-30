@@ -49,12 +49,13 @@ static class SessionWindow
     }
 
     // Walks up from this hook to Claude Code, then on to the first program above it that has a window.
-    public static void Find(out long window, out string title)
+    public static void Find(out long window, out string title, out uint session)
     {
         window = 0;
         title = "";
         var processes = Processes();
-        uint id = (uint)Process.GetCurrentProcess().Id, session = 0;
+        uint id = (uint)Process.GetCurrentProcess().Id;
+        session = 0;
         ProcessEntry entry;
         for (int step = 0; step < 16 && processes.TryGetValue(id, out entry); step++, id = entry.ParentId)
         {
@@ -72,11 +73,40 @@ static class SessionWindow
         if (session == 0) return;
         FreeConsole();
         if (!AttachConsole(session)) return;
-        var text = new StringBuilder(512);
-        GetConsoleTitle(text, (uint)text.Capacity);
-        title = text.ToString();
+        title = ConsoleTitle();
         if (window == 0) window = GetConsoleWindow().ToInt64();
         FreeConsole();
+    }
+
+    static string ConsoleTitle()
+    {
+        var text = new StringBuilder(512);
+        GetConsoleTitle(text, (uint)text.Capacity);
+        return text.ToString();
+    }
+
+    // Claude Code renames its tab as it goes, so the title is read again at the time of the click.
+    static string CurrentTitle(string session)
+    {
+        uint id;
+        FreeConsole();
+        if (!uint.TryParse(session, out id) || !AttachConsole(id)) return "";
+        string title = ConsoleTitle();
+        FreeConsole();
+        return title;
+    }
+
+    // Which programs that could be a session are still running.
+    public static string Alive()
+    {
+        var ids = new List<uint>();
+        foreach (ProcessEntry entry in Processes().Values)
+        {
+            string name = entry.Name.ToLowerInvariant();
+            if (name == "claude.exe" || name == "node.exe") ids.Add(entry.Id);
+        }
+        ids.Sort();
+        return "{\"alive\":[" + string.Join(",", ids) + "]}";
     }
 
     // The spinner in front of a title changes all the time.
@@ -109,11 +139,12 @@ static class SessionWindow
         SetForegroundWindow(window);
     }
 
-    public static void Open(string number, string tab)
+    public static void Open(string number, string tab, string session)
     {
         var window = new IntPtr(long.Parse(number));
         if (!IsWindow(window)) return;
-        string title = Bare(Encoding.UTF8.GetString(Convert.FromBase64String(tab)));
+        string title = Bare(CurrentTitle(session));
+        if (title == "") title = Bare(Encoding.UTF8.GetString(Convert.FromBase64String(tab)));
         uint owner;
         GetWindowThreadProcessId(window, out owner);
         // One terminal program can hold several windows, so each of its windows is searched for the tab.

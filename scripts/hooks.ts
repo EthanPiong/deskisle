@@ -11,6 +11,8 @@ const EVENTS: [event: string, matcher?: string][] = [
   ['Notification', 'permission_prompt|elicitation_dialog|agent_needs_input'],
   ['PreToolUse', 'AskUserQuestion'],
   ['StopFailure', 'rate_limit'],
+  ['UserPromptSubmit'],
+  ['SessionEnd'],
 ];
 
 const isOurs = (entry: Entry) => entry.hooks.some(hook => hook.command?.includes('desktop-watch.exe" --hook'));

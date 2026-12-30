@@ -71,9 +71,9 @@ static class DesktopWatch
 
     static void Main(string[] arguments)
     {
-        if (arguments.Length == 3 && arguments[0] == "--focus")
+        if (arguments.Length == 4 && arguments[0] == "--focus")
         {
-            SessionWindow.Open(arguments[1], arguments[2]);
+            SessionWindow.Open(arguments[1], arguments[2], arguments[3]);
             return;
         }
         if (arguments.Length == 2 && arguments[0] == "--remote")
@@ -96,7 +96,7 @@ static class DesktopWatch
         bool? shown = null, quiet = null;
         ReceiverBattery.Listen();
         var notifications = new BrowserNotifications();
-        string lastProblem = null, lastPorts = null, lastBatteries = null;
+        string lastProblem = null, lastPorts = null, lastBatteries = null, lastAlive = null;
         for (int check = 0; ; check++)
         {
             bool isDesktopInView = IsDesktopInView();
@@ -117,6 +117,12 @@ static class DesktopWatch
                 string batteries = DeviceBatteries.Describe();
                 if (batteries != lastBatteries) Console.Out.WriteLine(batteries);
                 lastBatteries = batteries;
+            }
+            if (check % ChecksPerPortRead == 0)
+            {
+                string alive = SessionWindow.Alive();
+                if (alive != lastAlive) Console.Out.WriteLine(alive);
+                lastAlive = alive;
             }
             if (check % ChecksPerNotificationRead == 0)
             {

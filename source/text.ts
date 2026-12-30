@@ -40,6 +40,12 @@ export const text = {
   accountSettings: 'Account settings',
   threshold: 'Switch when usage reaches',
   open: 'Open',
+  sessions: 'Sessions',
+  sessionsWaiting: (count: number) => `${count} sessions waiting for you`,
+  sessionStates: { approval: 'Needs approval', question: 'Has a question', limit: 'At the usage limit', done: 'Finished', working: 'Working' },
+  now: 'now',
+  minutesAgo: (minutes: number) => `${minutes}m`,
+  hoursAgo: (hours: number) => `${hours}h`,
   sessionAlerts: 'Session alerts',
   sessionAlertsHint: 'Tell me when Claude Code finishes or needs me',
   session: {
