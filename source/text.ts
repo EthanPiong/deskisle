@@ -42,7 +42,7 @@ export const text = {
   open: 'Open',
   claudeCode: 'Claude Code',
   accountsTab: 'Accounts',
-  sessionsTab: (waiting: number) => (waiting > 0 ? `Sessions (${waiting})` : 'Sessions'),
+  sessionsTab: 'Sessions',
   noSessions: 'No sessions yet',
   sessionsWaiting: (count: number) => `${count} Claude Code sessions waiting for you`,
   sessionStates: { approval: 'Needs approval', question: 'Has a question', limit: 'At the usage limit', done: 'Finished', working: 'Working' },

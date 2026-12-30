@@ -1296,3 +1296,23 @@ small {
 #session-none:empty {
   display: none;
 }
+
+.tabs button {
+  gap: 6px;
+}
+
+.tabs em {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--accent-good);
+  color: var(--on-battery);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.tabs em[hidden] {
+  display: none;
+}

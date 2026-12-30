@@ -506,7 +506,12 @@ function createSessionRow({ id, folder, state, at, seen, window, tab, pid }: Ses
 function showSessions(): void {
   const waiting = countWaiting(sessions);
   showClaudeButton();
-  for (const tab of document.querySelectorAll('[data-tab="sessions"]')) tab.textContent = text.sessionsTab(waiting);
+  for (const tab of document.querySelectorAll<HTMLElement>('[data-tab="sessions"]')) {
+    const badge = createElement('em', String(waiting));
+    badge.hidden = waiting === 0;
+    tab.ariaLabel = waiting > 0 ? text.sessionsWaiting(waiting) : text.sessionsTab;
+    tab.replaceChildren(text.sessionsTab, badge);
+  }
   showText('session-none', sessions.length === 0 ? text.noSessions : '');
   getElement('session-list').replaceChildren(...sortSessions(sessions).slice(0, LARGEST_SESSION_LIST).map(createSessionRow));
 }
