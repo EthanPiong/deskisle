@@ -1737,7 +1737,7 @@ small {
   color: var(--on-battery);
 }
 
-#files .option {
+#file-settings .option {
   box-sizing: border-box;
   justify-content: space-between;
   width: 280px;
@@ -1772,16 +1772,6 @@ small {
 #files-empty:disabled {
   opacity: 0.35;
   cursor: default;
-}
-
-#shelf-settings[aria-expanded='true'] {
-  background: var(--button-pointed);
-}
-
-#shelf-options {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
 #shelf-empty {

@@ -122,7 +122,7 @@ await extra('shelf-empty', "document.getElementById('open-files').click(); docum
 await send({ copied: ['C:\\\\demo\\\\invoice.pdf', 'C:\\\\demo\\\\logo.png'] });
 await sleep(3500);
 await extra('shelf-settings', "document.getElementById('shelf-settings').click()");
-await run("document.getElementById('shelf-settings').click()");
+await run("document.getElementById('file-settings-back').click()");
 await extra('shelf', "document.getElementById('open-files').click()");
 
 const chunk = (type, data) => {

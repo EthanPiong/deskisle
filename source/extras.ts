@@ -5,7 +5,7 @@ import { addMonitor, editMonitor, isDown, parseAddress, readMonitors, recordStat
 import { addFiles, encodePath, fileName, newFiles, readShelf, removeFiles } from './shelf.ts';
 import { text } from './text.ts';
 
-export type ExtraPanel = 'more' | 'monitors' | 'files';
+export type ExtraPanel = 'more' | 'monitors' | 'files' | 'file-settings';
 
 export interface Island {
   helper: () => string;
@@ -289,13 +289,11 @@ async function setUpShelf(island: Island): Promise<void> {
   getElement('shelf-empty').textContent = text.shelfEmpty;
   const settings = getElement('shelf-settings');
   settings.title = settings.ariaLabel = text.shelfSettings;
-  const showOptions = (isOpen: boolean) => {
-    getElement('shelf-options').hidden = !isOpen;
-    settings.ariaExpanded = String(isOpen);
-  };
-  settings.addEventListener('click', () => showOptions(getElement('shelf-options').hidden === true));
-  // Every visit starts with the files, not the settings.
-  getElement('open-files').addEventListener('click', () => showOptions(false));
+  settings.addEventListener('click', () => island.open('file-settings'));
+  const back = getElement('file-settings-back');
+  back.title = back.ariaLabel = text.back;
+  back.addEventListener('click', () => island.open('files'));
+  getElement('file-settings-heading').textContent = text.shelfSettings;
   const button = getElement('open-files');
   onDragStart(button, HOLD_TIME, () => {
     if (shelf.length === 0) return;
