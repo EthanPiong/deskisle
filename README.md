@@ -7,6 +7,7 @@
 <p align="center"><em>A Dynamic Island for Windows that keeps an eye on your Claude Code sessions.</em></p>
 
 <p align="center">
+  <a href="https://github.com/EthanPiong/deskisle/actions/workflows/check.yml"><img src="https://github.com/EthanPiong/deskisle/actions/workflows/check.yml/badge.svg" alt="Build and test status"></a>
   <img src="https://img.shields.io/badge/Windows-11-111111?style=flat-square" alt="Windows 11">
   <img src="https://img.shields.io/badge/Zebar-3.3.1-111111?style=flat-square" alt="Zebar 3.3.1">
   <img src="https://img.shields.io/badge/license-MIT-111111?style=flat-square" alt="MIT license">
@@ -26,6 +27,10 @@
 </p>
 
 ---
+
+## Why I built it
+
+I spend most of my day on my PC writing code. I often have several Claude Code sessions, containers and dev servers running together and I kept switching windows to check on them. I wanted one small bar that tells me what needs me and that I also like looking at.
 
 ## Highlights
 
@@ -115,7 +120,7 @@ npm run deploy
 zebar startup
 ```
 
-`npm run deploy` builds the widget and copies it to `~/.glzr/zebar/my-topbar`. The widget is named `my-topbar` inside Zebar. If you already have a Zebar `settings.json`, it is left as it is. Turn the widget on from the Zebar tray icon.
+`npm run deploy` builds the widget and copies it to `~/.glzr/zebar/deskisle`. The widget is named `deskisle` inside Zebar. If you already have a Zebar `settings.json`, it is left as it is. Turn the widget on from the Zebar tray icon.
 
 Docker and claude-swap are detected during the build. If you install one later, run `npm run deploy` again.
 
@@ -137,6 +142,8 @@ This edits `~/.claude/settings.json` and saves a copy of the old file as `settin
 
 ## Limits
 
+- Auto switch has been checked with a dry run of claude-swap. It has not yet been seen switching at a real usage limit.
+- `Continue without asking` turns on a claude-swap setting. It has not yet been seen carrying a session across a real limit.
 - Shows on the primary screen only.
 - Tested on one PC at 1920×1080 with 125% scaling.
 - Jumping to a session picks the tab by its title, so two tabs with the same title can be mixed up.
@@ -148,7 +155,10 @@ This edits `~/.claude/settings.json` and saves a copy of the old file as `settin
 npm test
 npm run typecheck
 npm run build
+npm run screenshots
 ```
+
+`npm run screenshots` redraws the pictures in this file with made-up data. It needs Microsoft Edge.
 
 ## License
 
