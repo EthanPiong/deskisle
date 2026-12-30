@@ -69,38 +69,39 @@ static class DesktopWatch
         return isDesktopInView;
     }
 
-    static void Main(string[] arguments)
+    static int Main(string[] arguments)
     {
         if (arguments.Length == 4 && arguments[0] == "--focus")
         {
             SessionWindow.Open(arguments[1], arguments[2], arguments[3]);
-            return;
+            return 0;
         }
         if (arguments.Length == 2 && arguments[0] == "--remote")
         {
             RemoteControl.Start(arguments[1]);
-            return;
+            return 0;
         }
         if (arguments.Length == 1 && arguments[0] == "--hook")
         {
             SessionAlerts.Record(Console.OpenStandardInput());
-            return;
+            return 0;
         }
         Console.OutputEncoding = new UTF8Encoding(false);
+        if (arguments.Length == 1 && arguments[0] == "--calendar") return Web.Calendar();
         if (arguments.Length == 1 && arguments[0] == "--permit")
         {
             Approvals.Ask(Console.OpenStandardInput());
-            return;
+            return 0;
         }
         if (arguments.Length == 3 && arguments[0] == "--decide")
         {
             Approvals.Decide(arguments[1], arguments[2]);
-            return;
+            return 0;
         }
         if (arguments.Length == 2 && arguments[0] == "--approvals")
         {
             Approvals.Enable(arguments[1] == "on");
-            return;
+            return 0;
         }
         new Thread(() =>
         {

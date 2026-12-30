@@ -1373,3 +1373,63 @@ small {
 #privacy [role='img'] {
   display: flex;
 }
+
+#open-calendar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+#date {
+  font-size: 9px;
+  color: var(--text-faint);
+  line-height: 1;
+}
+
+#month {
+  display: grid;
+  grid-template-columns: repeat(7, 32px);
+  gap: 2px;
+  justify-content: center;
+  text-align: center;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+#month small {
+  color: var(--text-faint);
+}
+
+#month [aria-current] {
+  border-radius: 10px;
+  background: var(--accent-bad);
+  font-weight: 700;
+}
+
+#agenda li {
+  width: 280px;
+}
+
+#agenda small {
+  flex: none;
+  width: 96px;
+  color: var(--text-soft);
+}
+
+#agenda span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#calendar-note {
+  max-width: 280px;
+  white-space: normal;
+  color: var(--text-soft);
+  line-height: 1.4;
+}
+
+#calendar-note:empty,
+#agenda:empty {
+  display: none;
+}

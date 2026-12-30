@@ -1,5 +1,10 @@
 export const text = {
   offline: 'Offline',
+  weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+  untitled: 'Untitled',
+  noMeetings: 'Nothing in the next two weeks',
+  calendarMissing: 'To see meetings, put your calendar iCal address in %LOCALAPPDATA%\\deskisle\\calendar.txt',
+  calendarFailed: 'Could not read the calendar',
   inUse: { microphone: (programs: string) => `Microphone in use by ${programs}`, camera: (programs: string) => `Camera in use by ${programs}` },
   permit: (folder: string, tool: string) => `${folder} wants to use ${tool}`,
   permitWaiting: (count: number) => (count > 1 ? `+${count - 1} more` : ''),

@@ -36,6 +36,10 @@
           },
           {
             "program": "desktop-watch.exe",
+            "argsRegex": "^--calendar$"
+          },
+          {
+            "program": "desktop-watch.exe",
             "argsRegex": "^--decide [0-9a-f]{32} (allow|deny)$"
           },
           {

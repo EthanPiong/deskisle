@@ -33,6 +33,7 @@ import {
 import { applyEvent, countWaiting, keepAlive, markSeen, readAlive, readSession, readStored, sortSessions, type Session, type SessionEvent } from './sessions.ts';
 import { canAllow, readRequests, type ApprovalRequest } from './approvals.ts';
 import { readUsage, type Usage } from './privacy.ts';
+import { setUpExtras, type ExtraPanel } from './extras.ts';
 import { LOW_PERCENT, newLowBatteries, readBatteries, type DeviceBattery } from './batteries.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
@@ -52,7 +53,7 @@ import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 declare const DOCKER_PROGRAM: string;
 declare const CSWAP_PROGRAM: string;
 
-type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites' | 'sessions' | 'permit';
+type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites' | 'sessions' | 'permit' | ExtraPanel;
 type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session' | 'permit';
 type Face = 'summary' | Panel | Notice;
 
@@ -1258,6 +1259,7 @@ showFace('summary', false).catch(reportError);
 repeat(syncWindow, 1000);
 repeat(updateVisibility, 80);
 repeat(watchDesktop, 5000);
+setUpExtras({ helper: getHelper, open: openPanel, close: () => (panel = null), report: reportError }, repeat);
 syncApprovals().catch(reportError);
 if (DOCKER_PROGRAM) repeat(readContainers, 10_000);
 // The reset notice needs fresh usage, so it is read once a minute; cswap caches what it fetched.

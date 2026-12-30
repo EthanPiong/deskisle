@@ -43,7 +43,7 @@
             <span><svg class="arrow" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49,152.49l-72,72a12,12,0,0,1-17,0l-72-72a12,12,0,0,1,17-17L116,187V40a12,12,0,0,1,24,0V187l51.51-51.52a12,12,0,0,1,17,17Z"/></svg><span id="download">--</span></span>
           </div>
         </div>
-        <time id="clock"></time>
+        <button id="open-calendar" type="button"><time id="clock"></time><small id="date"></small></button>
         <div id="privacy">
           <span id="microphone-use" role="img" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z"/></svg></span>
           <span id="camera-use" role="img" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M251.77,73a8,8,0,0,0-8.21.39L208,97.05V72a16,16,0,0,0-16-16H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V159l35.56,23.71A8,8,0,0,0,248,184a8,8,0,0,0,8-8V80A8,8,0,0,0,251.77,73ZM192,184H32V72H192V184Zm48-22.95-32-21.33V116.28L240,95Z"/></svg></span>
@@ -215,6 +215,15 @@
           <button id="permit-deny" type="button"></button>
           <button id="permit-allow" type="button"></button>
         </div>
+      </section>
+      <section id="calendar" class="face panel list-panel">
+        <header>
+          <button id="calendar-back" type="button" class="back"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></button>
+          <span id="calendar-heading" class="heading"></span>
+        </header>
+        <div id="month"></div>
+        <ul id="agenda"></ul>
+        <small id="calendar-note"></small>
       </section>
       <section id="containers" class="face panel list-panel">
         <header>
