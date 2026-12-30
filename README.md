@@ -93,43 +93,33 @@ Search by name or number. `LAN` means the port is reachable from the network.
   <img src="docs/images/ports.png" width="100%" alt="Ports in use with the program or container behind each one">
 </p>
 
-## Date and meetings
+## Camera and microphone
 
-Click the clock to see the month and your next meetings. To get meetings, copy the secret iCal address of your calendar (Google Calendar has one in the settings of each calendar). Save it as the only line of `%LOCALAPPDATA%\deskisle\calendar.txt`. Treat that address like a password.
+When a program starts using your camera or microphone, the island turns green or orange and names it. It stays for 10 seconds or until you close it. A small mark stays on the bar while the device is in use.
 
 <p align="center">
-  <img src="docs/images/calendar.png" width="100%" alt="A month view with two coming meetings">
+  <img src="docs/images/camera.png" width="100%" alt="Green notice saying the camera is on">
+</p>
+
+<p align="center">
+  <img src="docs/images/microphone.png" width="100%" alt="Orange notice saying the microphone is on">
 </p>
 
 ## More
 
-The `More` button opens four small tools.
+The `More` button opens two small tools.
 
 <p align="center">
   <img src="docs/images/more.png" width="100%" alt="The More list with four tools">
 </p>
 
-- **To-do** holds a checklist and one note.
-- **GitHub** lists your unread notifications. Click one to open it.
 - **File shelf** keeps files within reach. Drop a file on the bar or add what you copied in Explorer. Drag it out later or click it to copy.
 - **Site monitor** checks your addresses every minute. It tells you when one fails twice in a row and when it comes back.
 
-<p align="center">
-  <img src="docs/images/todo.png" width="100%" alt="A to-do list with a notes box">
-</p>
 
 <p align="center">
   <img src="docs/images/monitor.png" width="100%" alt="Two watched addresses and their state">
 </p>
-<p align="center">
-  <img src="docs/images/github.png" width="100%" alt="Two unread GitHub notifications">
-</p>
-
-For GitHub, create a [classic token](https://github.com/settings/tokens) with only the `notifications` scope. Then store it yourself. The command asks for the token.
-
-```powershell
-cmdkey /generic:deskisle:github /user:github /pass
-```
 
 ## Also on the bar
 
@@ -194,17 +184,15 @@ This edits `~/.claude/settings.json` and saves a copy of the old file as `settin
 
 ## What it sends
 
-- A request to your calendar address and to each address you monitor
-- A request to `api.github.com` with your token, if you stored one
+- A request to each address you monitor
 
-Tasks, the note and file paths stay on your PC.
+File paths stay on your PC.
 
 ## Limits
 
 - If you answer "No" in the terminal, the request can stay on the bar until your next prompt or the end of the turn.
 - `npm run deploy` fails while a request is waiting for an answer.
-- The camera mark has not been tried with a real camera. The GitHub list has not been tried with a real token.
-- Some rare repeat rules of calendars are not read. Those meetings are left out.
+-
 - Auto switch has been checked with a dry run of claude-swap. It has not yet been seen switching at a real usage limit.
 - `Continue without asking` turns on a claude-swap setting. It has not yet been seen carrying a session across a real limit.
 - Shows on the primary screen only.

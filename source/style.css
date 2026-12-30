@@ -26,6 +26,7 @@
   --button: rgb(255 255 255 / 12%);
   --button-pointed: rgb(255 255 255 / 22%);
   --island-height: 32px;
+  --alarm-height: 48px;
   --panel-height: 56px;
   --screen-gap: 6px;
   --icon-size: 16px;
@@ -125,14 +126,12 @@ small {
   background: var(--divider);
 }
 
-#summary > .lines,
-#summary > #open-calendar {
+#summary > .lines {
   position: relative;
   margin-left: calc(var(--gap) + 1px);
 }
 
-#summary > .lines::before,
-#summary > #open-calendar::before {
+#summary > .lines::before {
   position: absolute;
   top: 4px;
   left: calc(-1 * var(--gap) - 1px);
@@ -1164,6 +1163,7 @@ small {
 }
 
 #devices {
+  align-items: center;
   display: flex;
   gap: 8px;
 }
@@ -1376,73 +1376,6 @@ small {
   display: flex;
 }
 
-#open-calendar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 0;
-  line-height: 1;
-}
-
-#open-calendar #clock {
-  line-height: 1;
-}
-
-#date {
-  font-size: 9px;
-  color: var(--text-faint);
-  line-height: 1;
-}
-
-#month {
-  display: grid;
-  grid-template-columns: repeat(7, 32px);
-  gap: 2px;
-  justify-content: center;
-  text-align: center;
-  font-size: 12px;
-  line-height: 20px;
-}
-
-#month small {
-  color: var(--text-faint);
-}
-
-#month [aria-current] {
-  border-radius: 10px;
-  background: var(--accent-bad);
-  font-weight: 700;
-}
-
-#agenda li {
-  width: 280px;
-}
-
-#agenda small {
-  flex: none;
-  width: 96px;
-  color: var(--text-soft);
-}
-
-#agenda span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#calendar-note {
-  max-width: 280px;
-  white-space: normal;
-  color: var(--text-soft);
-  line-height: 1.4;
-}
-
-#calendar-note:empty,
-#agenda:empty {
-  display: none;
-}
-
 #more-count:empty,
 .note:empty {
   display: none;
@@ -1512,86 +1445,6 @@ small {
   display: none;
 }
 
-#todo-list li {
-  width: 280px;
-}
-
-#todo-list:empty {
-  display: none;
-}
-
-#todo-list .tick {
-  flex: 1;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#todo-list .tick::before {
-  content: '○';
-  margin-right: 8px;
-  color: var(--text-faint);
-}
-
-#todo-list .tick[aria-pressed='true'] {
-  color: var(--text-faint);
-  text-decoration: line-through;
-}
-
-#todo-list .tick[aria-pressed='true']::before {
-  content: '●';
-  color: var(--accent-good);
-}
-
-#note {
-  box-sizing: border-box;
-  width: 280px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--button);
-  color: inherit;
-  font: inherit;
-  line-height: 1.4;
-  resize: none;
-  user-select: text;
-}
-
-#github-list button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  height: auto;
-  gap: 3px;
-  width: 280px;
-  padding: 7px 12px;
-  border-radius: 12px;
-  background: var(--button);
-  text-align: left;
-}
-
-#github-list span,
-#github-list small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#github-list small {
-  color: var(--text-soft);
-}
-
-#github-list:empty {
-  display: none;
-}
-
-#github-note {
-  max-width: 280px;
-  white-space: normal;
-  line-height: 1.4;
-}
-
 #file-list li {
   width: 280px;
 }
@@ -1628,4 +1481,106 @@ small {
 
 #permit-cwd {
   color: var(--text-soft);
+}
+
+#watching {
+  --alarm: var(--accent-countdown);
+  gap: 12px;
+  height: var(--alarm-height);
+  padding: 0 10px;
+  border-radius: calc(var(--island-height) / 2);
+  background: var(--alarm);
+  color: var(--on-battery);
+}
+
+#watching[data-device='camera'] {
+  --alarm: var(--accent-good);
+}
+
+#watching[data-device='camera'] [data-watching-icon='microphone'],
+#watching[data-device='microphone'] [data-watching-icon='camera'] {
+  display: none;
+}
+
+.pulse {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--on-battery);
+  color: var(--alarm);
+  animation: alarm 1.2s ease-out infinite;
+}
+
+.pulse .icon {
+  width: 18px;
+  height: 18px;
+}
+
+#watching[data-over] .pulse {
+  animation: none;
+}
+
+.watching-words {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 300px;
+}
+
+#watching-title {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+#watching-programs {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+#watching-close {
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 18%);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+@keyframes alarm {
+  from {
+    box-shadow: 0 0 0 0 rgb(0 0 0 / 45%);
+  }
+
+  to {
+    box-shadow: 0 0 0 9px rgb(0 0 0 / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+
+#privacy [role='img'] {
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  color: var(--on-battery);
+}
+
+#microphone-use {
+  background: var(--accent-countdown);
+}
+
+#camera-use {
+  background: var(--accent-good);
 }

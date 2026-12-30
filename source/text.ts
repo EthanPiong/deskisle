@@ -1,5 +1,10 @@
 export const text = {
   offline: 'Offline',
+  close: 'Close',
+  watching: (devices: readonly ('camera' | 'microphone')[], isOver: boolean) => {
+    const name = devices.length > 1 ? 'Camera and microphone' : devices[0] === 'camera' ? 'Camera' : 'Microphone';
+    return `${name} ${isOver ? (devices.length > 1 ? 'were used' : 'was used') : devices.length > 1 ? 'are on' : 'is on'}`;
+  },
   files: 'File shelf',
   addCopied: 'Add copied files',
   nothingCopied: 'Copy a file in Explorer first',
@@ -9,20 +14,6 @@ export const text = {
   fileCopied: 'Copied. Paste it where you need it.',
   fileGone: 'That file is no longer there',
   filesHeld: (count: number) => `${count} held`,
-  githubName: 'GitHub',
-  github: {
-    ok: (count: number) => (count > 0 ? '' : 'Nothing unread'),
-    missing: () => 'Create a classic token with only the notifications scope. Then run: cmdkey /generic:deskisle:github /user:github /pass',
-    refused: () => 'GitHub refused the token. It needs the notifications scope.',
-    failed: () => 'Could not reach GitHub',
-  },
-  unreadCount: (count: number) => `${count} unread`,
-  notSetUp: 'Not set up',
-  failed: 'Failed',
-  todos: 'To-do',
-  newTask: 'New task',
-  note: 'Notes',
-  tasksLeft: (count: number) => `${count} left`,
   more: 'More',
   add: 'Add',
   remove: (name: string) => `Remove ${name}`,
@@ -37,11 +28,6 @@ export const text = {
   sitesDown: (count: number) => `${count} down`,
   sitesWatched: (count: number) => `${count} watched`,
   siteChanged: { down: (name: string) => `${name} is down`, up: (name: string) => `${name} is back` },
-  weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
-  untitled: 'Untitled',
-  noMeetings: 'Nothing in the next two weeks',
-  calendarMissing: 'To see meetings, put your calendar iCal address in %LOCALAPPDATA%\\deskisle\\calendar.txt',
-  calendarFailed: 'Could not read the calendar',
   inUse: { microphone: (programs: string) => `Microphone in use by ${programs}`, camera: (programs: string) => `Camera in use by ${programs}` },
   permit: (folder: string) => `${folder} asks to run`,
   permitWaiting: (count: number) => (count > 1 ? `+${count - 1} more` : ''),

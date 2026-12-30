@@ -84,18 +84,27 @@ const extra = async (name, steps) => {
   await sleep(900);
   await still(name);
 };
+await send({ using: [{ device: 'camera', program: 'Teams' }] });
+await sleep(900);
+await still('camera');
+await send({ using: [] });
+await click('#watching-close');
+await sleep(900);
+await send({ using: [{ device: 'microphone', program: 'chrome' }] });
+await sleep(900);
+await still('microphone');
+await click('#watching-close');
+await send({ using: [] });
+await sleep(900);
 await run("document.getElementById('approve-here').click()");
 await send({ requests: [{ id: 'a'.repeat(32), folder: 'api-server', cwd: 'C:\\demo\\api-server', tool: 'Bash', detail: 'npm run migrate -- --env staging', truncated: false }] });
 await sleep(900);
 await still('approve');
 await send({ requests: [] });
 await sleep(900);
-await extra('calendar', "document.getElementById('open-calendar').click()");
-await run("for (const [address] of [['shop.example.com'], ['staging.example.com']]) { document.getElementById('monitor-field').value = address; document.getElementById('monitor-form').requestSubmit(); } for (const title of ['Reply to review', 'Update changelog']) { document.getElementById('todo-field').value = title; document.getElementById('todo-form').requestSubmit(); } document.querySelector('#todo-list .tick').click(); localStorage.setItem('files', JSON.stringify(['C:\\\\demo\\\\invoice.pdf']))");
+await run("for (const [address] of [['shop.example.com'], ['staging.example.com']]) { document.getElementById('monitor-field').value = address; document.getElementById('monitor-form').requestSubmit(); } localStorage.setItem('files', JSON.stringify(['C:\\\\demo\\\\invoice.pdf']))");
 await extra('more', "document.getElementById('open-more').click()");
-await extra('todo', "document.getElementById('open-todos').click()");
 await extra('monitor', "document.getElementById('open-more').click(); document.getElementById('open-monitors').click()");
-await extra('github', "document.getElementById('open-more').click(); document.getElementById('open-github').click()");
 
 const chunk = (type, data) => {
   const body = Buffer.concat([Buffer.from(type), data]);

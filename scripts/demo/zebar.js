@@ -19,11 +19,7 @@ const containers = [
 ];
 export const shellExec = async (program, args) => {
   let stdout = '';
-  const day = offset => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10).replaceAll('-', '');
-  const meeting = (offset, time, title) => ['BEGIN:VEVENT', `DTSTART:${day(offset)}T${time}00Z`, `SUMMARY:${title}`, 'END:VEVENT'];
-  if (args[0] === '--calendar') return { code: 0, stdout: ['BEGIN:VCALENDAR', ...meeting(1, '0200', 'Sprint planning'), ...meeting(2, '0700', 'Design review'), 'END:VCALENDAR'].join('\r\n'), stderr: '' };
   if (args[0] === '--check') return { code: 0, stdout: args[1].includes('staging') ? '503' : '200', stderr: '' };
-  if (args[0] === '--github') return { code: 0, stdout: JSON.stringify({ state: 'ok', items: [{ title: 'Fix checkout rounding', repository: 'demo/web-shop', url: '' }, { title: 'Add dark mode', repository: 'demo/blog', url: '' }] }), stderr: '' };
   if (program === 'docker') stdout = containers.map(fields => fields.join('\t')).join('\n');
   else if (args[0] === 'list') stdout = JSON.stringify({ accounts: [account(1, 'work', 'alex@example.com', true, 64, 38), account(2, 'personal', 'sam@example.com', false, 8, 21)] });
   else if (args[1] === 'get') stdout = args[2].startsWith('auto') ? '90' : 'true';

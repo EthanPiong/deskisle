@@ -32,7 +32,7 @@ import {
 } from './accounts.ts';
 import { applyEvent, countWaiting, keepAlive, markSeen, readAlive, readSession, readStored, sortSessions, type Session, type SessionEvent } from './sessions.ts';
 import { canAllow, readRequests, type ApprovalRequest } from './approvals.ts';
-import { readUsage, type Usage } from './privacy.ts';
+import { readUsage, startedUsing, type Usage } from './privacy.ts';
 import { setUpExtras, type ExtraPanel } from './extras.ts';
 import { LOW_PERCENT, newLowBatteries, readBatteries, type DeviceBattery } from './batteries.ts';
 import { updateIsland, type IslandState } from './island.ts';
@@ -54,7 +54,7 @@ declare const DOCKER_PROGRAM: string;
 declare const CSWAP_PROGRAM: string;
 
 type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites' | 'sessions' | 'permit' | ExtraPanel;
-type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session' | 'permit';
+type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session' | 'watching' | 'permit';
 type Face = 'summary' | Panel | Notice;
 
 const COUNTDOWN_MINUTES = [5, 15, 25, 45];
@@ -76,8 +76,8 @@ const LARGEST_DEVICE_LIST = 3;
 const CONFIRM_TIME = 4000;
 const THRESHOLD_SETTING = 'autoswitch.threshold';
 const THRESHOLDS = [80, 90, 95];
-const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000, session: 10_000, permit: 30_000 };
-const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, session: 2, alert: 3, permit: 4 };
+const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000, session: 10_000, watching: 10_000, permit: 30_000 };
+const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, session: 2, alert: 3, watching: 4, permit: 5 };
 
 const providers = createProviderGroup({
   cpu: { type: 'cpu', refreshInterval: 2000 },
@@ -147,7 +147,7 @@ async function updateVisibility(): Promise<void> {
   const now = Date.now();
   if (isDesktopInView) hover = { raised: false, changingSince: null };
   // A notice with buttons stays while the mouse is on it.
-  const isAnswerable = notice?.kind === 'ask' || notice?.kind === 'session' || notice?.kind === 'permit';
+  const isAnswerable = notice?.kind === 'ask' || notice?.kind === 'session' || notice?.kind === 'watching' || notice?.kind === 'permit';
   if (!isDesktopInView || panel || isAnswerable) {
     const cursor = await cursorPosition();
     const area = getIslandArea();
@@ -156,7 +156,7 @@ async function updateVisibility(): Promise<void> {
     if (!isDesktopInView) hover = updateIsland(hover, cursor, area, now);
     if (panel && !notice) panelHover = updateIsland(panelHover, cursor, area, now);
     // Typing keeps the list open even when the mouse has moved away.
-    const isSearching = (panel === 'ports' || panel === 'account-name' || panel === 'monitors' || panel === 'todos') && document.hasFocus() && (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement);
+    const isSearching = (panel === 'ports' || panel === 'account-name' || panel === 'monitors') && document.hasFocus() && document.activeElement instanceof HTMLInputElement;
     if (!panelHover.raised && !isSearching) panel = null;
   }
   if (notice && now > notice.until) notice = null;
@@ -627,7 +627,28 @@ async function decideRequest(decision: 'allow' | 'deny'): Promise<void> {
   await shellExec(getHelper(), ['--decide', request.id, decision]);
 }
 
+let lastUsage: Usage = { microphone: [], camera: [] };
+let announced: Usage = lastUsage;
+
+// A microphone or camera that comes on is announced in full colour, as it is easy to miss otherwise.
+function announceUsage(usage: Usage): void {
+  const started = startedUsing(lastUsage, usage);
+  lastUsage = usage;
+  const isNew = started.microphone.length > 0 || started.camera.length > 0;
+  if (isNew) announced = usage;
+  const devices = (['camera', 'microphone'] as const).filter(device => announced[device].length > 0);
+  if (devices.length === 0) return;
+  // One that goes off again at once must not be missed, so the notice stays and says it is over.
+  const isOver = devices.every(device => usage[device].length === 0);
+  getElement('watching').dataset.device = devices[0];
+  getElement('watching').toggleAttribute('data-over', isOver);
+  showText('watching-title', text.watching(devices, isOver));
+  showText('watching-programs', [...new Set(devices.flatMap(device => announced[device]))].join(', '));
+  if (isNew) showNotice('watching');
+}
+
 function showUsage(usage: Usage): void {
+  announceUsage(usage);
   for (const [device, programs] of Object.entries(usage) as [keyof Usage, string[]][]) {
     const mark = getElement(`${device}-use`);
     mark.hidden = programs.length === 0;
@@ -1147,6 +1168,8 @@ function setUpControls(): void {
   showText('permit-deny', text.deny);
   onClick('session-open', () => openSession().catch(reportError));
   onClick('session-message', () => (notice = null));
+  onClick('watching-close', () => (notice = null));
+  describe('watching-close', text.close);
   onClick('session-alerts', toggleSessionAlerts);
   onClick('keep-going', () => toggleKeepGoing().catch(reportError));
   onClick('auto-switch', () => toggleAutoSwitch().catch(reportError));

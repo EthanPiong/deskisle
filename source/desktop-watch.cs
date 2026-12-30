@@ -87,17 +87,9 @@ static class DesktopWatch
             return 0;
         }
         Console.OutputEncoding = new UTF8Encoding(false);
-        if (arguments.Length == 1 && arguments[0] == "--calendar") return Web.Calendar();
-        if (arguments.Length == 1 && arguments[0] == "--github") return GitHub.Notifications();
         if (arguments.Length == 1 && arguments[0] == "--pasted") return Shelf.Pasted();
         if (arguments.Length == 2 && arguments[0] == "--copy") return Shelf.Copy(arguments[1]);
         if (arguments.Length == 2 && arguments[0] == "--drag") return Shelf.Drag(arguments[1]);
-        if (arguments.Length == 2 && arguments[0] == "--open")
-        {
-            if (!arguments[1].StartsWith("https://github.com/", StringComparison.Ordinal)) return 1;
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(arguments[1]) { UseShellExecute = true });
-            return 0;
-        }
         if (arguments.Length == 2 && arguments[0] == "--check") return Web.Check(arguments[1]);
         if (arguments.Length == 1 && arguments[0] == "--permit")
         {

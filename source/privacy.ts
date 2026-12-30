@@ -13,3 +13,8 @@ export function readUsage(line: string): Usage | null {
     return null;
   }
 }
+
+export function startedUsing(before: Usage, after: Usage): Usage {
+  const added = (device: keyof Usage): string[] => after[device].filter(program => !before[device].includes(program));
+  return { microphone: added('microphone'), camera: added('camera') };
+}
