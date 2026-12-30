@@ -1171,16 +1171,31 @@ small {
 }
 
 .device {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 11px;
-  font-weight: 600;
+  --ring: var(--accent-good);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+/* The ring is a filled circle with its middle cut away. */
+.device::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring) var(--charge), var(--track) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
 }
 
 .device .icon {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
+}
+
+.device[data-low] {
+  --ring: var(--accent-bad);
 }
 
 .device[data-low],

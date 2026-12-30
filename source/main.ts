@@ -494,7 +494,8 @@ function showDevices(devices: DeviceBattery[]): void {
     chip.title = text.deviceCharge(name, percent);
     chip.ariaLabel = chip.title;
     chip.toggleAttribute('data-low', percent <= LOW_PERCENT);
-    chip.append((getElement(`${kind}-icon`) as HTMLTemplateElement).content.cloneNode(true), `${percent}%`);
+    chip.append((getElement(`${kind}-icon`) as HTMLTemplateElement).content.cloneNode(true));
+    chip.style.setProperty('--charge', `${percent}%`);
     return chip;
   });
   getElement('devices').replaceChildren(...chips);
