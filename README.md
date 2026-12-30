@@ -128,7 +128,7 @@ Two of the tools are these.
 </p>
 
 <p align="center">
-  <img src="docs/images/collected.png" width="100%" alt="Notice saying two files were added, with an Undo button">
+  <img src="docs/images/collected.png" width="100%" alt="Notice showing the name and type of an added file, how many are saved and an Undo button">
 </p>
 
 <p align="center">

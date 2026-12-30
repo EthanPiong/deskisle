@@ -2,7 +2,7 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { shellExec } from 'zebar';
 import { addMonitor, editMonitor, isDown, parseAddress, readMonitors, recordStatus, worstFirst, type Monitor } from './monitors.ts';
-import { addFiles, encodePath, fileName, newFiles, readShelf, removeFiles } from './shelf.ts';
+import { addFiles, describeFiles, encodePath, fileName, newFiles, readShelf, removeFiles } from './shelf.ts';
 import { text } from './text.ts';
 
 export type ExtraPanel = 'more' | 'monitors' | 'files' | 'file-settings';
@@ -258,15 +258,22 @@ function setShelf(island: Island, next: string[]): void {
 }
 
 // Called with what was just copied in Explorer.
-export let collect: (copied: string[]) => void = () => {};
+export let collect: (copied: string[], folders: string[]) => void = () => {};
 
 async function setUpShelf(island: Island): Promise<void> {
-  collect = copied => {
+  collect = (copied, folders) => {
     const added = newFiles(shelf, copied);
     if (!isOn(COLLECT_KEY) || added.length === 0) return;
     beforeCollecting = shelf;
     setShelf(island, addFiles(shelf, added));
-    getElement('collected-message').textContent = text.collected(fileName(added[0]!), added.length, shelf.length);
+    const { name, others, group, badge } = describeFiles(added, folders);
+    getElement('collected').dataset.group = group;
+    getElement('collected-name').textContent = name;
+    getElement('collected-others').textContent = others > 0 ? text.andMore(others) : '';
+    getElement('collected-badge').textContent = badge;
+    getElement('collected-kind').textContent = others > 0 && group === 'other' ? text.mixedFiles : text.fileKinds[group];
+    getElement('collected-total').textContent = String(shelf.length);
+    getElement('collected-unit').textContent = text.onShelf;
     island.collected();
   };
   getElement('collected-undo').textContent = text.undo;

@@ -67,7 +67,7 @@ static class Shelf
             // Another program holds the clipboard: try again on the next look.
             catch (ExternalException) { }
         });
-        return files == null ? null : new JavaScriptSerializer().Serialize(new { copied = files });
+        return files == null ? null : new JavaScriptSerializer().Serialize(new { copied = files, folders = files.Where(Directory.Exists) });
     }
 
     // Letting go over the island itself must not count as having delivered the files.

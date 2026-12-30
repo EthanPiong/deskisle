@@ -1713,21 +1713,114 @@ small {
 }
 
 #collected {
-  gap: 10px;
-  padding: 0 4px 0 14px;
+  --kind: var(--text-soft);
+  gap: 12px;
+  height: var(--alarm-height);
+  padding: 0 10px 0 8px;
 }
 
-#collected-message {
-  max-width: 320px;
+#collected[data-group='document'] {
+  --kind: var(--accent-bad);
+}
+
+#collected[data-group='sheet'] {
+  --kind: var(--accent-good);
+}
+
+#collected[data-group='slides'],
+#collected[data-group='archive'] {
+  --kind: var(--accent-countdown);
+}
+
+#collected[data-group='image'],
+#collected[data-group='video'],
+#collected[data-group='audio'] {
+  --kind: var(--plan-max);
+}
+
+#collected[data-group='code'],
+#collected[data-group='app'],
+#collected[data-group='folder'] {
+  --kind: var(--plan-pro);
+}
+
+#collected-type {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--kind) 18%, transparent);
+  color: var(--kind);
+  font-size: 10px;
+}
+
+#collected-type .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* The ending of the name when there is one, a folder for folders, and a stack otherwise. */
+#collected-badge:empty,
+#collected-type .icon:first-child,
+#collected:not([data-group='folder']) #collected-badge:not(:empty) ~ .icon,
+#collected-type:has(#collected-badge:not(:empty)) .icon,
+#collected[data-group='folder'] #collected-type .icon:nth-child(2) {
+  display: none;
+}
+
+#collected[data-group='folder'] #collected-type .icon:first-child {
+  display: block;
+}
+
+.collected-words,
+.collected-total {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.collected-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+#collected-name {
+  line-height: 1.3;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   font-weight: 600;
 }
 
-#collected-undo {
-  height: 24px;
+#collected-others:empty {
+  display: none;
+}
+
+#collected-kind {
+  color: var(--text-soft);
+}
+
+.collected-total {
+  align-items: center;
   padding: 0 12px;
-  border-radius: 12px;
+  border-inline: 1px solid var(--divider);
+}
+
+#collected-total {
+  font-size: 15px;
+}
+
+#collected-unit {
+  font-size: 9px;
+}
+
+#collected-undo {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 13px;
   background: var(--button-pointed);
   font-weight: 700;
 }

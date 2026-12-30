@@ -79,7 +79,7 @@ const LARGEST_DEVICE_LIST = 3;
 const CONFIRM_TIME = 4000;
 const THRESHOLD_SETTING = 'autoswitch.threshold';
 const THRESHOLDS = [80, 90, 95];
-const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000, session: 10_000, collected: 3000, watching: 10_000, permit: 30_000 };
+const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000, session: 10_000, collected: 4000, watching: 10_000, permit: 30_000 };
 const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, collected: 1, ask: 2, session: 2, alert: 3, watching: 4, permit: 5 };
 
 const providers = createProviderGroup({
@@ -682,7 +682,7 @@ function readWatcher(output: string): void {
       return;
     }
     const copied = readCopied(output);
-    if (copied) return collect(copied);
+    if (copied) return collect(copied.files, copied.folders);
     const devices = readBatteries(output);
     if (devices) return showDevices(devices);
     const waiting = readRequests(output);

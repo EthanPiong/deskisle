@@ -1,8 +1,11 @@
 export const text = {
   offline: 'Offline',
+  andMore: (count: number) => `+${count}`,
+  onShelf: 'saved',
+  mixedFiles: 'Mixed files',
+  fileKinds: { document: 'Document', sheet: 'Spreadsheet', slides: 'Presentation', image: 'Image', video: 'Video', audio: 'Audio', archive: 'Archive', code: 'Code', app: 'Program', folder: 'Folder', other: 'File' },
   undo: 'Undo',
   clearAll: 'Clear all',
-  collected: (name: string, added: number, total: number) => `Added ${added > 1 ? `${added} files` : name} · ${total} on shelf`,
   filesCount: (count: number) => `${count} ${count > 1 ? 'files' : 'file'}`,
   shelfOptions: { 'shelf-collect': 'Collect copied files', 'shelf-clear': 'Empty after dropping' },
   settings: 'Bar settings',

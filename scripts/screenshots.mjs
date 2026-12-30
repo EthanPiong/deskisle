@@ -114,7 +114,7 @@ await sleep(900);
 await still('settings');
 
 await run("document.getElementById('settings-back').click()");
-await send({ copied: ['C:\\\\demo\\\\invoice.pdf', 'C:\\\\demo\\\\logo.png'] });
+await send({ copied: ['C:\\\\demo\\\\invoice.pdf'] });
 await sleep(900);
 await still('collected');
 await sleep(3000);
