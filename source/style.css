@@ -1578,3 +1578,29 @@ small {
   white-space: normal;
   line-height: 1.4;
 }
+
+#file-list li {
+  width: 280px;
+}
+
+#file-list:empty {
+  display: none;
+}
+
+#file-list .file {
+  flex: 1;
+  overflow: hidden;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--button);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+}
+
+#files .entry button {
+  flex: 1;
+  height: 26px;
+  text-align: center;
+}

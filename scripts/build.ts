@@ -16,5 +16,5 @@ await build({
 
 const framework = `${process.env.SystemRoot}\\Microsoft.NET\\Framework64\\v4.0.30319`;
 const compiler = `${framework}\\csc.exe`;
-execFileSync(compiler, ['/nologo', '/optimize', '/warnaserror', '/target:exe', '/r:System.Web.Extensions.dll', ...['WindowsBase', 'UIAutomationClient', 'UIAutomationTypes'].map(name => `/r:${framework}\\WPF\\${name}.dll`), '/out:dist\\desktop-watch.exe', 'source\\*.cs'], { stdio: 'inherit' });
+execFileSync(compiler, ['/nologo', '/optimize', '/warnaserror', '/target:exe', '/r:System.Web.Extensions.dll', '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', ...['WindowsBase', 'UIAutomationClient', 'UIAutomationTypes'].map(name => `/r:${framework}\\WPF\\${name}.dll`), '/out:dist\\desktop-watch.exe', 'source\\*.cs'], { stdio: 'inherit' });
 for (const file of ['index.html', 'style.css', 'zpack.json']) cpSync(`source/${file}`, `dist/${file}`);

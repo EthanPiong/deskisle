@@ -44,6 +44,14 @@
           },
           {
             "program": "desktop-watch.exe",
+            "argsRegex": "^--pasted$"
+          },
+          {
+            "program": "desktop-watch.exe",
+            "argsRegex": "^--(copy|drag) [A-Za-z0-9+/]+={0,2}$"
+          },
+          {
+            "program": "desktop-watch.exe",
             "argsRegex": "^--open https://github\\.com/[A-Za-z0-9_./-]+$"
           },
           {

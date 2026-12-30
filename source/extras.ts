@@ -1,12 +1,14 @@
 // The panels reached from the clock and the More button.
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { shellExec } from 'zebar';
 import { readGitHub, type GitHubAnswer } from './github.ts';
 import { monthGrid, readCalendar, upcoming } from './ical.ts';
 import { addMonitor, isDown, parseAddress, readMonitors, recordStatus, MOST_MONITORS, type Monitor } from './monitors.ts';
+import { addFiles, encodePath, fileName, readFiles, readShelf } from './shelf.ts';
 import { text } from './text.ts';
 import { addTodo, readTodos, removeTodo, toggleTodo, type Todo } from './todos.ts';
 
-export type ExtraPanel = 'calendar' | 'more' | 'monitors' | 'todos' | 'github';
+export type ExtraPanel = 'calendar' | 'more' | 'monitors' | 'todos' | 'github' | 'files';
 
 export interface Island {
   helper: () => string;
@@ -202,6 +204,68 @@ async function readNotificationsFromGitHub(island: Island): Promise<void> {
   showGitHub(island, readGitHub(result.stdout));
 }
 
+const FILES_KEY = 'files';
+const DRAG_DISTANCE = 6;
+let shelf = readShelf(localStorage.getItem(FILES_KEY));
+
+function setShelf(island: Island, next: string[]): void {
+  shelf = next;
+  localStorage.setItem(FILES_KEY, JSON.stringify(shelf));
+  const rows = shelf.map(path => {
+    const row = document.createElement('li');
+    const file = createElement('button', fileName(path));
+    file.className = 'file';
+    file.title = text.fileHint(path);
+    const run = (action: string) => shellExec(island.helper(), [action, encodePath(path)]).then(result => {
+      if (result.code !== 0) getElement('files-note').textContent = text.fileGone;
+    }, island.report);
+    let start: { x: number; y: number } | null = null;
+    // Starting a drag ends the press on the island, which must not also count as a click.
+    let isDraggedOut = false;
+    file.addEventListener('pointerdown', event => {
+      start = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+      isDraggedOut = false;
+    });
+    file.addEventListener('pointermove', event => {
+      if (!start || !(event.buttons & 1) || Math.hypot(event.clientX - start.x, event.clientY - start.y) < DRAG_DISTANCE) return;
+      start = null;
+      isDraggedOut = true;
+      run('--drag');
+    });
+    file.addEventListener('click', () => {
+      if (isDraggedOut) return;
+      run('--copy');
+      getElement('files-note').textContent = text.fileCopied;
+    });
+    const forget = createElement('button', '×');
+    forget.className = 'forget';
+    forget.title = forget.ariaLabel = text.remove(fileName(path));
+    forget.addEventListener('click', () => setShelf(island, shelf.filter(other => other !== path)));
+    row.append(file, forget);
+    return row;
+  });
+  getElement('file-list').replaceChildren(...rows);
+  getElement('files-note').textContent = shelf.length === 0 ? text.shelfEmpty : text.shelfHint;
+  getElement('files-state').textContent = text.filesHeld(shelf.length);
+}
+
+async function setUpShelf(island: Island): Promise<void> {
+  getElement('files-paste').textContent = text.addCopied;
+  getElement('files-paste').addEventListener('click', () => {
+    shellExec(island.helper(), ['--pasted']).then(result => {
+      const found = readFiles(result.stdout);
+      if (found.length > 0) setShelf(island, addFiles(shelf, found));
+      else getElement('files-note').textContent = text.nothingCopied;
+    }, island.report);
+  });
+  setShelf(island, shelf);
+  await getCurrentWebview().onDragDropEvent(({ payload }) => {
+    if (payload.type !== 'drop' || payload.paths.length === 0) return;
+    setShelf(island, addFiles(shelf, payload.paths));
+    island.open('files');
+  });
+}
+
 // Panels that are opened from the More button and go back to it.
 function setUpPage(island: Island, name: ExtraPanel, heading: string, opener = `open-${name}`): void {
   getElement(opener).addEventListener('click', () => island.open(name));
@@ -231,6 +295,9 @@ export function setUpExtras(island: Island, repeat: (task: () => Promise<void>, 
   getElement('todos-label').textContent = text.todos;
   getElement('todo-add').textContent = text.add;
   setUpTodos();
+  setUpPage(island, 'files', text.files);
+  getElement('files-label').textContent = text.files;
+  setUpShelf(island).catch(island.report);
   setUpPage(island, 'github', text.githubName);
   getElement('github-label').textContent = text.githubName;
   repeat(() => readNotificationsFromGitHub(island), GITHUB_PAUSE);

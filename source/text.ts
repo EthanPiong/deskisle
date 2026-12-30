@@ -1,5 +1,14 @@
 export const text = {
   offline: 'Offline',
+  files: 'File shelf',
+  addCopied: 'Add copied files',
+  nothingCopied: 'Copy a file in Explorer first',
+  shelfEmpty: 'Drop a file on the island to keep it here',
+  shelfHint: 'Drag a file out, or click it to copy',
+  fileHint: (path: string) => path,
+  fileCopied: 'Copied. Paste it where you need it.',
+  fileGone: 'That file is no longer there',
+  filesHeld: (count: number) => `${count} held`,
   githubName: 'GitHub',
   github: {
     ok: (count: number) => (count > 0 ? '' : 'Nothing unread'),
