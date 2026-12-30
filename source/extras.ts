@@ -1,11 +1,12 @@
 // The panels reached from the clock and the More button.
 import { shellExec } from 'zebar';
+import { readGitHub, type GitHubAnswer } from './github.ts';
 import { monthGrid, readCalendar, upcoming } from './ical.ts';
 import { addMonitor, isDown, parseAddress, readMonitors, recordStatus, MOST_MONITORS, type Monitor } from './monitors.ts';
 import { text } from './text.ts';
 import { addTodo, readTodos, removeTodo, toggleTodo, type Todo } from './todos.ts';
 
-export type ExtraPanel = 'calendar' | 'more' | 'monitors' | 'todos';
+export type ExtraPanel = 'calendar' | 'more' | 'monitors' | 'todos' | 'github';
 
 export interface Island {
   helper: () => string;
@@ -79,9 +80,13 @@ function createEntry(name: string, state: string, remove: () => void): HTMLLIEle
   return row;
 }
 
+let unreadOnGitHub = 0;
+
+// The More button counts what needs a look: sites that are down and unread GitHub notifications.
 function showCounts(): void {
   const down = monitors.filter(isDown).length;
-  getElement('more-count').textContent = down > 0 ? String(down) : '';
+  const total = down + unreadOnGitHub;
+  getElement('more-count').textContent = total > 0 ? String(total) : '';
   getElement('open-more').toggleAttribute('data-problem', down > 0);
   getElement('monitors-state').textContent = down > 0 ? text.sitesDown(down) : text.sitesWatched(monitors.length);
 }
@@ -169,6 +174,34 @@ function setUpTodos(): void {
   setTodos(todos);
 }
 
+const GITHUB_PAUSE = 2 * 60_000;
+const LARGEST_GITHUB_LIST = 6;
+
+function showGitHub(island: Island, { state, items }: GitHubAnswer): void {
+  unreadOnGitHub = items.length;
+  const rows = items.slice(0, LARGEST_GITHUB_LIST).map(({ title, repository, address }) => {
+    const row = document.createElement('li');
+    const button = createElement('button', '');
+    button.title = title;
+    button.append(createElement('span', title), createElement('small', repository));
+    button.addEventListener('click', () => {
+      shellExec(island.helper(), ['--open', address]).catch(island.report);
+      island.close();
+    });
+    row.append(button);
+    return row;
+  });
+  getElement('github-list').replaceChildren(...rows);
+  getElement('github-note').textContent = text.github[state](items.length);
+  getElement('github-state').textContent = state === 'ok' ? text.unreadCount(items.length) : state === 'missing' ? text.notSetUp : text.failed;
+  showCounts();
+}
+
+async function readNotificationsFromGitHub(island: Island): Promise<void> {
+  const result = await shellExec(island.helper(), ['--github']);
+  showGitHub(island, readGitHub(result.stdout));
+}
+
 // Panels that are opened from the More button and go back to it.
 function setUpPage(island: Island, name: ExtraPanel, heading: string, opener = `open-${name}`): void {
   getElement(opener).addEventListener('click', () => island.open(name));
@@ -198,4 +231,7 @@ export function setUpExtras(island: Island, repeat: (task: () => Promise<void>, 
   getElement('todos-label').textContent = text.todos;
   getElement('todo-add').textContent = text.add;
   setUpTodos();
+  setUpPage(island, 'github', text.githubName);
+  getElement('github-label').textContent = text.githubName;
+  repeat(() => readNotificationsFromGitHub(island), GITHUB_PAUSE);
 }

@@ -40,6 +40,14 @@
           },
           {
             "program": "desktop-watch.exe",
+            "argsRegex": "^--github$"
+          },
+          {
+            "program": "desktop-watch.exe",
+            "argsRegex": "^--open https://github\\.com/[A-Za-z0-9_./-]+$"
+          },
+          {
+            "program": "desktop-watch.exe",
             "argsRegex": "^--check https?://[A-Za-z0-9.:/_?=&%~+#-]+$"
           },
           {

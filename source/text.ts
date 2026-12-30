@@ -1,5 +1,15 @@
 export const text = {
   offline: 'Offline',
+  githubName: 'GitHub',
+  github: {
+    ok: (count: number) => (count > 0 ? '' : 'Nothing unread'),
+    missing: () => 'Create a classic token with only the notifications scope. Then run: cmdkey /generic:deskisle:github /user:github /pass',
+    refused: () => 'GitHub refused the token. It needs the notifications scope.',
+    failed: () => 'Could not reach GitHub',
+  },
+  unreadCount: (count: number) => `${count} unread`,
+  notSetUp: 'Not set up',
+  failed: 'Failed',
   todos: 'To-do',
   newTask: 'New task',
   note: 'Notes',

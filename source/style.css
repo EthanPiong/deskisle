@@ -1547,3 +1547,34 @@ small {
   resize: none;
   user-select: text;
 }
+
+#github-list button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 280px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--button);
+  text-align: left;
+}
+
+#github-list span,
+#github-list small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#github-list small {
+  color: var(--text-soft);
+}
+
+#github-list:empty {
+  display: none;
+}
+
+#github-note {
+  max-width: 280px;
+  white-space: normal;
+  line-height: 1.4;
+}
