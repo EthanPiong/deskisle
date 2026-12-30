@@ -1532,7 +1532,6 @@ small {
 }
 
 #watching-programs {
-  padding-left: 14px;
   overflow: hidden;
   color: var(--text-soft);
   font-size: 11px;
@@ -1555,22 +1554,6 @@ small {
   50% {
     box-shadow: 0 0 12px color-mix(in srgb, var(--alarm) 35%, transparent);
   }
-}
-
-/* The dot macOS shows while a camera or microphone is on. */
-#watching-title::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 7px;
-  border-radius: 50%;
-  background: var(--alarm);
-  vertical-align: 1px;
-}
-
-#watching[data-over] #watching-title::before {
-  background: var(--text-faint);
 }
 
 @media (prefers-reduced-motion: reduce) {
