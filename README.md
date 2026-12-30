@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="#highlights">Highlights</a> &middot;
+  <a href="#file-shelf">File shelf</a> &middot;
   <a href="#install">Install</a> &middot;
   <a href="#what-it-reads-on-your-pc">Privacy</a> &middot;
   <a href="#limits">Limits</a>
@@ -41,8 +42,11 @@ Many top bars show the clock and the battery. This one is made for a developer w
 | **Allow or deny from the bar** | Answer a Claude Code permission request without going to its terminal. |
 | **Claude Code sessions in one list** | You see which one is waiting for you and jump to its terminal tab. |
 | **Claude Code account switching** | Usage of every account is visible. It can change account by itself near a limit. |
+| **File shelf that fills itself** | Copy files in different folders. Drag them all out in one go. |
+| **Camera and microphone alerts** | You see which program turned them on. |
 | **Docker problems that find you** | A notice names the broken container. Its project is marked in red. |
 | **Ports with names** | A port shows the container or program behind it. |
+| **Site monitor** | A notice tells you when one of your sites stops answering. |
 | **Device battery** | Rings for wireless devices, including the Machenike M721 on 2.4 GHz. |
 
 ## Claude Code sessions
@@ -105,34 +109,38 @@ When a program starts using your camera or microphone, the island shows a green 
   <img src="docs/images/microphone.png" width="100%" alt="Notice with an orange icon saying the microphone is on">
 </p>
 
-## More
+## File shelf
 
-Right-click the bar to choose which tools have their own button. The bar holds up to five. The others are listed under `More`. A tool that needs you still shows on the bar.
-
-<p align="center">
-  <img src="docs/images/settings.png" width="100%" alt="A list of tools with a switch for each">
-</p>
-
-Two of the tools are these.
-
-<p align="center">
-  <img src="docs/images/more.png" width="100%" alt="The More list with four tools">
-</p>
-
-- **File shelf** gathers files from different folders. Press `Ctrl+C` on files in Explorer and they are added, with a notice you can undo. Cut files are left alone. When the shelf has its own button on the bar, hold that button and drag to drop everything at once. Each file is copied and the original stays. The gear in the panel turns collecting off or keeps the files after a drop. The bin clears the shelf.
-- **Site monitor** checks up to 10 addresses every minute. Add, edit or remove them in the list. An icon shows whether each is up, being retried or down. The ones that need a look come first. It tells you when one fails twice in a row and when it comes back. It only works while your PC is on.
-
-
-<p align="center">
-  <img src="docs/images/monitor.png" width="100%" alt="Two watched addresses and their state">
-</p>
+**Gather first, drop once.** Press `Ctrl+C` on files in Explorer and they are added to the shelf. A notice shows the name, the type and how many are saved. You can undo it. Cut files are left alone.
 
 <p align="center">
   <img src="docs/images/collected.png" width="100%" alt="Notice showing the name and type of an added file, how many are saved and an Undo button">
 </p>
 
+Give the shelf its own button on the bar. Then hold that button and drag to drop everything at once. Each file is copied and the original stays. Click the button to see the list. The gear turns collecting off or keeps the files after a drop. The bin clears the shelf.
+
 <p align="center">
   <img src="docs/images/shelf.png" width="100%" alt="The file shelf with two files">
+</p>
+
+## Site monitor
+
+Up to 10 addresses are checked every minute. Add, edit or remove them in the list. An icon shows whether each one is up, being retried or down. The ones that need a look come first. A notice appears when one fails twice in a row and when it comes back. Checks only run while your PC is on.
+
+<p align="center">
+  <img src="docs/images/monitor.png" width="100%" alt="Watched addresses, one of them being edited">
+</p>
+
+## Choose what sits on the bar
+
+Right-click the bar to give a tool its own button. The bar holds up to five. The others are listed under `More`. A running timer, a waiting request or a problem still shows on the bar.
+
+<p align="center">
+  <img src="docs/images/settings.png" width="100%" alt="A list of tools with a switch for each">
+</p>
+
+<p align="center">
+  <img src="docs/images/more.png" width="100%" alt="The More list with the tools that are not on the bar">
 </p>
 
 ## Also on the bar
@@ -142,7 +150,7 @@ Two of the tools are these.
 </p>
 
 - CPU, memory, network speed, clock and battery
-- A mark that names the program using your microphone or camera
+- A mark for as long as the microphone or camera is in use
 - Music controls while something is playing
 - Timer with preset and custom minutes
 - Low battery warning for wireless devices below 25%
@@ -201,15 +209,15 @@ This edits `~/.claude/settings.json` and saves a copy of the old file as `settin
 
 - A request to each address you monitor
 
-File paths stay on your PC.
+File paths stay on your PC. The files are never read or uploaded.
 
 ## Limits
 
 - If you answer "No" in the terminal, the request can stay on the bar until your next prompt or the end of the turn.
 - `npm run deploy` fails while a request is waiting for an answer.
--
 - Auto switch has been checked with a dry run of claude-swap. It has not yet been seen switching at a real usage limit.
 - `Continue without asking` turns on a claude-swap setting. It has not yet been seen carrying a session across a real limit.
+- Holding the shelf button works only when the shelf is on the bar.
 - Shows on the primary screen only.
 - Tested on one PC at 1920×1080 with 125% scaling.
 - Jumping to a session picks the tab by its title, so two tabs with the same title can be mixed up.
