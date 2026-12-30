@@ -38,6 +38,7 @@ Many top bars show the clock and the battery. This one is made for a developer w
 
 | What you get | Why it helps |
 |---|---|
+| **Allow or deny from the bar** | Answer a Claude Code permission request without going to its terminal. |
 | **Claude Code sessions in one list** | You see which one is waiting for you and jump to its terminal tab. |
 | **Claude Code account switching** | Usage of every account is visible. It can change account by itself near a limit. |
 | **Docker problems that find you** | A notice names the broken container. Its project is marked in red. |
@@ -57,6 +58,16 @@ A notice with an `Open` button appears when a session needs you.
 <p align="center">
   <img src="docs/images/notice.png" width="100%" alt="Notice saying a session has finished. It has an Open button.">
 </p>
+
+### Allow or deny
+
+Turn on `Approve here` in the Claude Code settings on the bar. A request then shows the tool, the folder and the full command. You can still answer in the terminal. It is off until you turn it on.
+
+<p align="center">
+  <img src="docs/images/approve.png" width="100%" alt="A request to run a command, with Deny and Allow buttons">
+</p>
+
+`Allow` is hidden when the request is too long to show in full or holds invisible characters. There is no "always allow".
 
 ## Claude Code accounts
 
@@ -82,6 +93,44 @@ Search by name or number. `LAN` means the port is reachable from the network.
   <img src="docs/images/ports.png" width="100%" alt="Ports in use with the program or container behind each one">
 </p>
 
+## Date and meetings
+
+Click the clock to see the month and your next meetings. To get meetings, copy the secret iCal address of your calendar (Google Calendar has one in the settings of each calendar). Save it as the only line of `%LOCALAPPDATA%\deskisle\calendar.txt`. Treat that address like a password.
+
+<p align="center">
+  <img src="docs/images/calendar.png" width="100%" alt="A month view with two coming meetings">
+</p>
+
+## More
+
+The `More` button opens four small tools.
+
+<p align="center">
+  <img src="docs/images/more.png" width="100%" alt="The More list with four tools">
+</p>
+
+- **To-do** holds a checklist and one note.
+- **GitHub** lists your unread notifications. Click one to open it.
+- **File shelf** keeps files within reach. Drop a file on the bar or add what you copied in Explorer. Drag it out later or click it to copy.
+- **Site monitor** checks your addresses every minute. It tells you when one fails twice in a row and when it comes back.
+
+<p align="center">
+  <img src="docs/images/todo.png" width="100%" alt="A to-do list with a notes box">
+</p>
+
+<p align="center">
+  <img src="docs/images/monitor.png" width="100%" alt="Two watched addresses and their state">
+</p>
+<p align="center">
+  <img src="docs/images/github.png" width="100%" alt="Two unread GitHub notifications">
+</p>
+
+For GitHub, create a [classic token](https://github.com/settings/tokens) with only the `notifications` scope. Then store it yourself. The command asks for the token.
+
+```powershell
+cmdkey /generic:deskisle:github /user:github /pass
+```
+
 ## Also on the bar
 
 <p align="center">
@@ -89,6 +138,7 @@ Search by name or number. `LAN` means the port is reachable from the network.
 </p>
 
 - CPU, memory, network speed, clock and battery
+- A mark that names the program using your microphone or camera
 - Music controls while something is playing
 - Timer with preset and custom minutes
 - Low battery warning for wireless devices below 25%
@@ -124,7 +174,7 @@ zebar startup
 
 Docker and claude-swap are detected during the build. If you install one later, run `npm run deploy` again.
 
-To get the session list, add the Claude Code hooks:
+To get the session list and `Approve here`, add the Claude Code hooks:
 
 ```powershell
 npm run hooks
@@ -138,10 +188,23 @@ This edits `~/.claude/settings.json` and saves a copy of the old file as `settin
 - Browser notifications, from the Windows notification database. It is opened read-only.
 - Listening ports and the names of the programs that own them
 - Battery levels of wireless devices
-- From Claude Code hooks: the event, the folder name, the session id and process id, the window and the tab title. Conversation text is not read.
+- From Claude Code hooks: the event, the folder, the session id and process id, the window and the tab title. Conversation text is not read.
+- With `Approve here` on, the tool name and its input. They are written to a file in `%LOCALAPPDATA%\deskisle` while the request waits and deleted afterwards.
+- Which programs are using the microphone or camera. No sound or picture is read.
+
+## What it sends
+
+- A request to your calendar address and to each address you monitor
+- A request to `api.github.com` with your token, if you stored one
+
+Tasks, the note and file paths stay on your PC.
 
 ## Limits
 
+- If you answer "No" in the terminal, the request can stay on the bar until your next prompt or the end of the turn.
+- `npm run deploy` fails while a request is waiting for an answer.
+- The camera mark has not been tried with a real camera. The GitHub list has not been tried with a real token.
+- Some rare repeat rules of calendars are not read. Those meetings are left out.
 - Auto switch has been checked with a dry run of claude-swap. It has not yet been seen switching at a real usage limit.
 - `Continue without asking` turns on a claude-swap setting. It has not yet been seen carrying a session across a real limit.
 - Shows on the primary screen only.
