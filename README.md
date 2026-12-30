@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/logo.svg" width="160" alt="deskisle logo. A wrench growing into a palm tree on a small island.">
+</p>
+
 <h1 align="center">deskisle</h1>
 
 <p align="center"><em>A Dynamic Island for Windows that keeps an eye on your Claude Code sessions.</em></p>
