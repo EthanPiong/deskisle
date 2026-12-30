@@ -1,6 +1,6 @@
 # Third-party notices
 
-The network and arrow icons in `source/index.html` come from Phosphor Icons 2.1.1 (https://phosphoricons.com).
+The icons in `source/index.html`, other than the Claude and Docker ones, come from Phosphor Icons 2.1.1 (https://phosphoricons.com).
 
 MIT License
 
