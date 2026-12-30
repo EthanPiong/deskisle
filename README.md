@@ -1,50 +1,91 @@
-# deskisle
+<h1 align="center">deskisle</h1>
 
-A Dynamic Island style top bar for Windows, built on [Zebar](https://github.com/glzr-io/zebar).
+<p align="center"><em>A Dynamic Island for Windows that keeps an eye on your Claude Code sessions.</em></p>
 
-The bar stays on screen while you look at the desktop. When an app is open it hides until you point at the top middle of the screen.
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-11-111111?style=flat-square" alt="Windows 11">
+  <img src="https://img.shields.io/badge/Zebar-3.3.1-111111?style=flat-square" alt="Zebar 3.3.1">
+  <img src="https://img.shields.io/badge/license-MIT-111111?style=flat-square" alt="MIT license">
+</p>
 
-![Animated demo of the bar and its panels](docs/images/demo.png)
+<p align="center">
+  <img src="docs/images/demo.png" width="100%" alt="Animated demo of the bar and its panels">
+</p>
 
-All accounts, projects, containers, ports and devices in these pictures are made up.
+<p align="center"><sub>All accounts, projects, containers, ports and devices in these pictures are made up.</sub></p>
 
-![The bar](docs/images/bar.png)
+<p align="center">
+  <a href="#highlights">Highlights</a> &middot;
+  <a href="#install">Install</a> &middot;
+  <a href="#what-it-reads-on-your-pc">Privacy</a> &middot;
+  <a href="#limits">Limits</a>
+</p>
 
-## Features
+---
 
-### Claude Code sessions
+## Highlights
 
-See every Claude Code session in one list. Each one is marked as waiting for approval, asking a question, stopped at the usage limit, finished or working. Click a session to jump to its Windows Terminal tab. A notice with an `Open` button appears when a session needs you.
+Many top bars show the clock and the battery. This one is made for a developer who runs several things at once.
 
-![Session list](docs/images/sessions.png)
+| What you get | Why it helps |
+|---|---|
+| **Claude Code sessions in one list** | You see which one is waiting for you and jump to its terminal tab. |
+| **Claude Code account switching** | Usage of every account is visible. It can change account by itself near a limit. |
+| **Docker problems that find you** | A notice names the broken container. Its project is marked in red. |
+| **Ports with names** | A port shows the container or program behind it. |
+| **Device battery** | Rings for wireless devices, including the Machenike M721 on 2.4 GHz. |
 
-![Finished notice](docs/images/notice.png)
+## Claude Code sessions
 
-### Claude Code accounts
+**Stop checking every terminal.** Each session is marked as waiting for approval, asking a question, stopped at the usage limit, finished or working. Click one to jump to its Windows Terminal tab.
 
-Switch accounts in one click and see the 5 hour and 7 day usage of each. Auto switch changes account when you get close to a limit. Drag the cards to set which account is used first. This part needs [claude-swap](https://github.com/realiti4/claude-swap).
+<p align="center">
+  <img src="docs/images/sessions.png" width="100%" alt="Session list with one session waiting for approval, one finished and one working">
+</p>
 
-![Account list](docs/images/accounts.png)
+A notice with an `Open` button appears when a session needs you.
 
-### Docker
+<p align="center">
+  <img src="docs/images/notice.png" width="100%" alt="Notice saying a session has finished. It has an Open button.">
+</p>
 
-Containers are grouped by Compose project. A project with an unhealthy, restarting or crashed container is marked in red and you get a notice.
+## Claude Code accounts
 
-![Docker projects](docs/images/containers.png)
+**Keep working when one account runs out.** Switch in one click and see the 5 hour and 7 day usage of each. Drag the cards to set which account is used first. This part needs [claude-swap](https://github.com/realiti4/claude-swap).
 
-### Ports
+<p align="center">
+  <img src="docs/images/accounts.png" width="100%" alt="Two accounts with their usage bars and reset times">
+</p>
 
-Lists the ports in use and the program or container behind each one. You can search by name or number. `LAN` means the port is reachable from the network.
+## Docker
 
-![Port list](docs/images/ports.png)
+Containers are grouped by Compose project. A project with an unhealthy, restarting or crashed container is marked in red.
 
-### Also on the bar
+<p align="center">
+  <img src="docs/images/containers.png" width="100%" alt="Docker projects, one of them marked with a problem">
+</p>
+
+## Ports
+
+Search by name or number. `LAN` means the port is reachable from the network.
+
+<p align="center">
+  <img src="docs/images/ports.png" width="100%" alt="Ports in use with the program or container behind each one">
+</p>
+
+## Also on the bar
+
+<p align="center">
+  <img src="docs/images/bar.png" width="100%" alt="The bar with its buttons, system readings, clock, device rings and battery">
+</p>
 
 - CPU, memory, network speed, clock and battery
 - Music controls while something is playing
 - Timer with preset and custom minutes
-- Battery rings for wireless devices. You get a warning below 25%.
+- Low battery warning for wireless devices below 25%
 - Browser notifications. Right-click the bar to allow or block each site.
+
+The bar stays on screen while you look at the desktop. When an app is open it hides until you point at the top middle of the screen.
 
 ## Requirements
 
