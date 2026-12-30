@@ -1,5 +1,5 @@
 const KINDS = ['headphones', 'mouse', 'keyboard', 'other'] as const;
-export const LOW_PERCENT = 20;
+export const LOW_PERCENT = 25;
 
 export interface DeviceBattery {
   name: string;
@@ -22,9 +22,9 @@ export function readBatteries(line: string): DeviceBattery[] | null {
 // A device that disconnects stays warned; only a charge above the line resets it.
 export function newLowBatteries(warned: Set<string>, devices: DeviceBattery[]): { found: DeviceBattery[]; warned: Set<string> } {
   const next = new Set(warned);
-  const found = devices.filter(({ name, percent }) => percent <= LOW_PERCENT && !next.has(name));
+  const found = devices.filter(({ name, percent }) => percent < LOW_PERCENT && !next.has(name));
   for (const { name, percent } of devices) {
-    if (percent <= LOW_PERCENT) next.add(name);
+    if (percent < LOW_PERCENT) next.add(name);
     else next.delete(name);
   }
   return { found, warned: next };

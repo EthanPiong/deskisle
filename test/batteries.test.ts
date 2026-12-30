@@ -11,7 +11,7 @@ test('a battery line is read and anything else is ignored', () => {
 });
 
 test('a low device is told once, and again only after it was charged', () => {
-  const first = newLowBatteries(new Set(), [device('M721', 20), device('Buds', 21)]);
+  const first = newLowBatteries(new Set(), [device('M721', 24), device('Buds', 25)]);
   assert.deepEqual(first.found.map(found => found.name), ['M721']);
   const gone = newLowBatteries(first.warned, []);
   assert.deepEqual(newLowBatteries(gone.warned, [device('M721', 15)]).found, []);

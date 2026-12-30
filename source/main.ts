@@ -493,7 +493,7 @@ function showDevices(devices: DeviceBattery[]): void {
     chip.role = 'img';
     chip.title = text.deviceCharge(name, percent);
     chip.ariaLabel = chip.title;
-    chip.toggleAttribute('data-low', percent <= LOW_PERCENT);
+    chip.toggleAttribute('data-low', percent < LOW_PERCENT);
     chip.append((getElement(`${kind}-icon`) as HTMLTemplateElement).content.cloneNode(true));
     chip.style.setProperty('--charge', `${percent}%`);
     return chip;
@@ -501,8 +501,7 @@ function showDevices(devices: DeviceBattery[]): void {
   getElement('devices').replaceChildren(...chips);
   const { found, warned } = newLowBatteries(warnedDevices, devices);
   warnedDevices = warned;
-  const [low] = found;
-  if (low) showAlert('device', text.deviceLow(low.name, low.percent));
+  if (found.length > 0) showAlert('device', found.map(low => text.deviceLow(low.name, low.percent)).join(' · '));
 }
 
 function readWatcher(output: string): void {
