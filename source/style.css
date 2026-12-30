@@ -1316,3 +1316,50 @@ small {
 .tabs em[hidden] {
   display: none;
 }
+
+#permit-detail {
+  box-sizing: border-box;
+  width: 420px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--button);
+  font: 12px/1.4 'Cascadia Mono', Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#permit-hint:empty,
+#permit-more:empty {
+  display: none;
+}
+
+#permit-hint {
+  color: var(--accent-warning);
+}
+
+.answers {
+  display: flex;
+  gap: 8px;
+}
+
+.answers button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--button-pointed);
+  text-align: center;
+  font-weight: 700;
+}
+
+#permit-allow {
+  background: var(--accent-good);
+  color: var(--on-battery);
+}
+
+#open-accounts[data-asking] {
+  box-shadow: inset 0 0 0 1px var(--accent-countdown);
+}

@@ -157,6 +157,10 @@
           <button id="session-alerts" type="button" class="switch" role="switch" aria-checked="true"></button>
         </div>
         <div class="option">
+          <span><b id="approve-label"></b><small id="approve-hint"></small></span>
+          <button id="approve-here" type="button" class="switch" role="switch" aria-checked="false"></button>
+        </div>
+        <div class="option">
           <span><b id="show-remote-label"></b></span>
           <button id="show-remote" type="button" class="switch" role="switch" aria-checked="true"></button>
         </div>
@@ -194,6 +198,19 @@
         </div>
         <ul id="session-list"></ul>
         <small id="session-none"></small>
+      </section>
+      <section id="permit" class="face panel list-panel">
+        <header>
+          <button id="permit-back" type="button" class="back"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></button>
+          <span id="permit-title" class="heading"></span>
+          <small id="permit-more"></small>
+        </header>
+        <pre id="permit-detail"></pre>
+        <small id="permit-hint"></small>
+        <div class="answers">
+          <button id="permit-deny" type="button"></button>
+          <button id="permit-allow" type="button"></button>
+        </div>
       </section>
       <section id="containers" class="face panel list-panel">
         <header>

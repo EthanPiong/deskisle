@@ -31,6 +31,7 @@ import {
   type Quota,
 } from './accounts.ts';
 import { applyEvent, countWaiting, keepAlive, markSeen, readAlive, readSession, readStored, sortSessions, type Session, type SessionEvent } from './sessions.ts';
+import { canAllow, readRequests, type ApprovalRequest } from './approvals.ts';
 import { LOW_PERCENT, newLowBatteries, readBatteries, type DeviceBattery } from './batteries.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
@@ -50,8 +51,8 @@ import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 declare const DOCKER_PROGRAM: string;
 declare const CSWAP_PROGRAM: string;
 
-type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites' | 'sessions';
-type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session';
+type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites' | 'sessions' | 'permit';
+type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session' | 'permit';
 type Face = 'summary' | Panel | Notice;
 
 const COUNTDOWN_MINUTES = [5, 15, 25, 45];
@@ -73,8 +74,8 @@ const LARGEST_DEVICE_LIST = 3;
 const CONFIRM_TIME = 4000;
 const THRESHOLD_SETTING = 'autoswitch.threshold';
 const THRESHOLDS = [80, 90, 95];
-const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000, session: 10_000 };
-const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, session: 2, alert: 3 };
+const NOTICE_TIME: Record<Notice, number> = { alert: 4000, song: 3000, message: 4000, ask: 8000, session: 10_000, permit: 30_000 };
+const NOTICE_RANK: Record<Notice, number> = { song: 0, message: 1, ask: 2, session: 2, alert: 3, permit: 4 };
 
 const providers = createProviderGroup({
   cpu: { type: 'cpu', refreshInterval: 2000 },
@@ -144,7 +145,7 @@ async function updateVisibility(): Promise<void> {
   const now = Date.now();
   if (isDesktopInView) hover = { raised: false, changingSince: null };
   // A notice with buttons stays while the mouse is on it.
-  const isAnswerable = notice?.kind === 'ask' || notice?.kind === 'session';
+  const isAnswerable = notice?.kind === 'ask' || notice?.kind === 'session' || notice?.kind === 'permit';
   if (!isDesktopInView || panel || isAnswerable) {
     const cursor = await cursorPosition();
     const area = getIslandArea();
@@ -577,6 +578,51 @@ function showDevices(devices: DeviceBattery[]): void {
   if (found.length > 0) showAlert('device', found.map(low => text.deviceLow(low.name, low.percent)).join(' · '));
 }
 
+const APPROVALS_KEY = 'approvals';
+// Long enough that a click already on its way to something else cannot approve a command.
+const ARMING_TIME = 800;
+let areApprovalsOn = localStorage.getItem(APPROVALS_KEY) === 'on';
+let requests: ApprovalRequest[] = [];
+let armedAt = 0;
+
+async function syncApprovals(): Promise<void> {
+  getElement('approve-here').ariaChecked = String(areApprovalsOn);
+  await shellExec(getHelper(), ['--approvals', areApprovalsOn ? 'on' : 'off']);
+}
+
+function showRequest(): void {
+  const [request] = requests;
+  if (!request) return;
+  showText('permit-title', text.permit(request.folder, request.tool));
+  showText('permit-detail', request.detail);
+  showText('permit-more', text.permitWaiting(requests.length));
+  const isAllowable = canAllow(request);
+  getElement('permit-allow').hidden = !isAllowable;
+  showText('permit-hint', isAllowable ? '' : text.permitHidden);
+}
+
+function setRequests(next: ApprovalRequest[]): void {
+  const isNewFront = next[0] !== undefined && next[0].id !== requests[0]?.id;
+  requests = areApprovalsOn ? next : [];
+  getElement('open-accounts').toggleAttribute('data-asking', requests.length > 0);
+  if (requests.length === 0) {
+    if (notice?.kind === 'permit') notice = null;
+    if (panel === 'permit') panel = null;
+    return;
+  }
+  showRequest();
+  if (!isNewFront) return;
+  armedAt = Date.now() + ARMING_TIME;
+  showNotice('permit');
+}
+
+async function decideRequest(decision: 'allow' | 'deny'): Promise<void> {
+  const [request] = requests;
+  if (!request || Date.now() < armedAt || (decision === 'allow' && !canAllow(request))) return;
+  setRequests(requests.slice(1));
+  await shellExec(getHelper(), ['--decide', request.id, decision]);
+}
+
 function readWatcher(output: string): void {
   if (output === 'desktop' || output === 'app') isDesktopInView = output === 'desktop';
   else if (output === 'quiet' || output === 'loud') isQuiet = output === 'quiet';
@@ -589,6 +635,8 @@ function readWatcher(output: string): void {
     }
     const devices = readBatteries(output);
     if (devices) return showDevices(devices);
+    const waiting = readRequests(output);
+    if (waiting) return setRequests(waiting);
     const alive = readAlive(output);
     if (alive) {
       const kept = keepAlive(sessions, alive);
@@ -1037,7 +1085,7 @@ function setUpControls(): void {
     getSearch().value = '';
     showPorts();
   });
-  onClick('open-accounts', () => openClaude(countWaiting(sessions) > 0 ? 'sessions' : 'accounts'));
+  onClick('open-accounts', () => (requests.length > 0 ? openPanel('permit') : openClaude(countWaiting(sessions) > 0 ? 'sessions' : 'accounts')));
   onClick('open-account-settings', () => {
     openPanel('account-settings');
     readThreshold().catch(reportError);
@@ -1064,6 +1112,24 @@ function setUpControls(): void {
     if (name === 'accounts') tab.textContent = text.accountsTab;
     tab.addEventListener('click', () => openClaude(name));
   }
+  onClick('permit-allow', () => decideRequest('allow').catch(reportError));
+  onClick('permit-deny', () => decideRequest('deny').catch(reportError));
+  onClick('permit-back', () => {
+    panel = null;
+    notice = null;
+  });
+  onClick('approve-here', () => {
+    areApprovalsOn = !areApprovalsOn;
+    localStorage.setItem(APPROVALS_KEY, areApprovalsOn ? 'on' : 'off');
+    if (!areApprovalsOn) setRequests([]);
+    syncApprovals().catch(reportError);
+  });
+  showText('approve-label', text.approveHere);
+  showText('approve-hint', text.approveHereHint);
+  describe('approve-here', text.approveHere);
+  describe('permit-back', text.back);
+  showText('permit-allow', text.allow);
+  showText('permit-deny', text.deny);
   onClick('session-open', () => openSession().catch(reportError));
   onClick('session-message', () => (notice = null));
   onClick('session-alerts', toggleSessionAlerts);
@@ -1180,6 +1246,7 @@ showFace('summary', false).catch(reportError);
 repeat(syncWindow, 1000);
 repeat(updateVisibility, 80);
 repeat(watchDesktop, 5000);
+syncApprovals().catch(reportError);
 if (DOCKER_PROGRAM) repeat(readContainers, 10_000);
 // The reset notice needs fresh usage, so it is read once a minute; cswap caches what it fetched.
 if (CSWAP_PROGRAM) {

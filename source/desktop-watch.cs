@@ -87,6 +87,21 @@ static class DesktopWatch
             return;
         }
         Console.OutputEncoding = new UTF8Encoding(false);
+        if (arguments.Length == 1 && arguments[0] == "--permit")
+        {
+            Approvals.Ask(Console.OpenStandardInput());
+            return;
+        }
+        if (arguments.Length == 3 && arguments[0] == "--decide")
+        {
+            Approvals.Decide(arguments[1], arguments[2]);
+            return;
+        }
+        if (arguments.Length == 2 && arguments[0] == "--approvals")
+        {
+            Approvals.Enable(arguments[1] == "on");
+            return;
+        }
         new Thread(() =>
         {
             while (Console.In.Read() != -1) { }
@@ -96,7 +111,7 @@ static class DesktopWatch
         bool? shown = null, quiet = null;
         ReceiverBattery.Listen();
         var notifications = new BrowserNotifications();
-        string lastProblem = null, lastPorts = null, lastBatteries = null, lastAlive = null;
+        string lastProblem = null, lastPorts = null, lastBatteries = null, lastAlive = null, lastRequests = null;
         for (int check = 0; ; check++)
         {
             bool isDesktopInView = IsDesktopInView();
@@ -126,6 +141,10 @@ static class DesktopWatch
             }
             if (check % ChecksPerNotificationRead == 0)
             {
+                Approvals.Beat();
+                string requests = Approvals.Pending();
+                if (requests != lastRequests) Console.Out.WriteLine(requests);
+                lastRequests = requests;
                 foreach (string session in SessionAlerts.Take()) Console.Out.WriteLine(session);
                 bool isQuiet = IsQuiet();
                 if (quiet != isQuiet) Console.Out.WriteLine(isQuiet ? "quiet" : "loud");

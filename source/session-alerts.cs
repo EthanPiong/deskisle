@@ -39,6 +39,7 @@ static class SessionAlerts
             var reader = new StreamReader(stream, Encoding.UTF8);
             var serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
             var input = serializer.Deserialize<Dictionary<string, object>>(reader.ReadToEnd());
+            Approvals.Settle(input);
             string kind = KindOf(input);
             if (kind == null) return;
             string name = Path.GetFileName(Field(input, "cwd").TrimEnd('\\', '/'));

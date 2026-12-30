@@ -31,6 +31,14 @@
             "argsRegex": "^$"
           },
           {
+            "program": "desktop-watch.exe",
+            "argsRegex": "^--approvals (on|off)$"
+          },
+          {
+            "program": "desktop-watch.exe",
+            "argsRegex": "^--decide [0-9a-f]{32} (allow|deny)$"
+          },
+          {
             "program": "docker.exe",
             "argsRegex": "^ps --all --format \\{\\{\\.Names\\}\\}\\t\\{\\{\\.State\\}\\}\\t\\{\\{\\.Label \"com\\.docker\\.compose\\.project\"\\}\\}\\t\\{\\{\\.Ports\\}\\}\\t\\{\\{\\.Status\\}\\}$"
           },

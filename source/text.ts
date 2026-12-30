@@ -1,5 +1,11 @@
 export const text = {
   offline: 'Offline',
+  permit: (folder: string, tool: string) => `${folder} wants to use ${tool}`,
+  permitWaiting: (count: number) => (count > 1 ? `+${count - 1} more` : ''),
+  permitHidden: 'Too long to check here. Answer it in the terminal.',
+  deny: 'Deny',
+  approveHere: 'Approve from the island',
+  approveHereHint: 'Allow or deny Claude Code requests without switching windows',
   traffic: (download: string, upload: string) => `Download ${download}, upload ${upload}`,
   charge: (charge: string, isPluggedIn: boolean) => `Battery ${charge}%${isPluggedIn ? ', plugged in' : ''}`,
   systemLoad: 'CPU and memory usage',

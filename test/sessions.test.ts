@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { addHooks, removeHooks } from '../scripts/hooks.ts';
 import { applyEvent, countWaiting, keepAlive, markSeen, readAlive, readSession, readStored, sortSessions, type SessionEvent } from '../source/sessions.ts';
 
-const command = '"C:/pack/desktop-watch.exe" --hook';
+const command = '"C:/pack/desktop-watch.exe"';
 const settings = { env: { A: '1' }, hooks: { PreToolUse: [{ matcher: 'AskUserQuestion', hooks: [{ type: 'http', url: 'x' }] }] } };
 
 test('hooks are added once and the ones already there stay', () => {
@@ -11,7 +11,7 @@ test('hooks are added once and the ones already there stay', () => {
   assert.deepEqual(addHooks(once, command), once);
   assert.deepEqual(once.env, { A: '1' });
   assert.equal(once.hooks.PreToolUse!.length, 2);
-  assert.deepEqual(Object.keys(once.hooks).sort(), ['Notification', 'PreToolUse', 'SessionEnd', 'Stop', 'StopFailure', 'UserPromptSubmit']);
+  assert.deepEqual(Object.keys(once.hooks).sort(), ['Notification', 'PermissionRequest', 'PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'SessionEnd', 'Stop', 'StopFailure', 'UserPromptSubmit']);
   assert.equal(settings.hooks.PreToolUse.length, 1);
 });
 

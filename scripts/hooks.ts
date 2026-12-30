@@ -13,9 +13,12 @@ const EVENTS: [event: string, matcher?: string][] = [
   ['StopFailure', 'rate_limit'],
   ['UserPromptSubmit'],
   ['SessionEnd'],
+  // These two take back a question that was answered in the terminal.
+  ['PostToolUse'],
+  ['PostToolUseFailure'],
 ];
 
-const isOurs = (entry: Entry) => entry.hooks.some(hook => hook.command?.includes('desktop-watch.exe" --hook'));
+const isOurs = (entry: Entry) => entry.hooks.some(hook => /desktop-watch\.exe" --(hook|permit)$/.test(hook.command ?? ''));
 
 export function removeHooks(settings: Settings): Settings {
   if (!settings.hooks) return settings;
@@ -25,11 +28,13 @@ export function removeHooks(settings: Settings): Settings {
   return { ...settings, hooks: Object.fromEntries(kept) };
 }
 
-export function addHooks(settings: Settings, command: string): Settings & { hooks: Record<string, Entry[]> } {
+export function addHooks(settings: Settings, helper: string): Settings & { hooks: Record<string, Entry[]> } {
   const hooks = { ...removeHooks(settings).hooks };
   for (const [event, matcher] of EVENTS) {
-    hooks[event] = [...(hooks[event] ?? []), { ...(matcher && { matcher }), hooks: [{ type: 'command', command, async: true, timeout: 10 }] }];
+    hooks[event] = [...(hooks[event] ?? []), { ...(matcher && { matcher }), hooks: [{ type: 'command', command: `${helper} --hook`, async: true, timeout: 10 }] }];
   }
+  // Not async: its answer is the decision.
+  hooks.PermissionRequest = [...(hooks.PermissionRequest ?? []), { hooks: [{ type: 'command', command: `${helper} --permit`, timeout: 600 }] }];
   return { ...settings, hooks };
 }
 
@@ -39,6 +44,6 @@ if (import.meta.main) {
   const helper = join(homedir(), '.glzr', 'zebar', 'deskisle', 'desktop-watch.exe').replaceAll('\\', '/');
   const isRemoval = process.argv.includes('remove');
   if (existsSync(file)) copyFileSync(file, `${file}.bak-topbar`);
-  writeFileSync(file, `${JSON.stringify(isRemoval ? removeHooks(settings) : addHooks(settings, `"${helper}" --hook`), null, 2)}\n`);
+  writeFileSync(file, `${JSON.stringify(isRemoval ? removeHooks(settings) : addHooks(settings, `"${helper}"`), null, 2)}\n`);
   console.log(`${isRemoval ? 'Removed the island hooks from' : 'Added the island hooks to'} ${file}`);
 }
