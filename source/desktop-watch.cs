@@ -90,7 +90,12 @@ static class DesktopWatch
         if (arguments.Length == 1 && arguments[0] == "--pasted") return Shelf.Pasted();
         if (arguments.Length == 2 && arguments[0] == "--copy") return Shelf.Copy(arguments[1]);
         if (arguments.Length == 2 && arguments[0] == "--drag") return Shelf.Drag(arguments[1]);
-        if (arguments.Length == 2 && arguments[0] == "--check") return Web.Check(arguments[1]);
+        if (arguments.Length >= 2 && arguments[0] == "--check")
+        {
+            var addresses = new string[arguments.Length - 1];
+            Array.Copy(arguments, 1, addresses, 0, addresses.Length);
+            return Web.Check(addresses);
+        }
         if (arguments.Length == 1 && arguments[0] == "--permit")
         {
             Approvals.Ask(Console.OpenStandardInput());

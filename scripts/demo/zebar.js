@@ -19,7 +19,7 @@ const containers = [
 ];
 export const shellExec = async (program, args) => {
   let stdout = '';
-  if (args[0] === '--check') return { code: 0, stdout: args[1].includes('staging') ? '503' : '200', stderr: '' };
+  if (args[0] === '--check') return { code: 0, stdout: args.slice(1).map(address => (address.includes('staging') ? '503' : '200')).join(' '), stderr: '' };
   if (program === 'docker') stdout = containers.map(fields => fields.join('\t')).join('\n');
   else if (args[0] === 'list') stdout = JSON.stringify({ accounts: [account(1, 'work', 'alex@example.com', true, 64, 38), account(2, 'personal', 'sam@example.com', false, 8, 21)] });
   else if (args[1] === 'get') stdout = args[2].startsWith('auto') ? '90' : 'true';

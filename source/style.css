@@ -1427,8 +1427,53 @@ small {
   font-weight: 700;
 }
 
+#monitor-list {
+  max-height: 232px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+
 #monitor-list li {
-  width: 280px;
+  --state: var(--text-soft);
+  flex: none;
+  gap: 8px;
+  width: 320px;
+  padding: 3px 6px;
+  border-radius: 10px;
+}
+
+#monitor-list li[data-state='up'] {
+  --state: var(--accent-good);
+}
+
+#monitor-list li[data-state='retrying'] {
+  --state: var(--accent-warning);
+}
+
+#monitor-list li[data-state='down'] {
+  --state: var(--accent-bad);
+  background: color-mix(in srgb, var(--accent-bad) 14%, transparent);
+}
+
+#monitor-list li[data-edited] {
+  background: var(--button);
+}
+
+#monitor-list .badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--state) 18%, transparent);
+  color: var(--state);
+}
+
+#monitor-list .badge .icon {
+  width: 16px;
+  height: 16px;
 }
 
 #monitor-list span {
@@ -1437,8 +1482,17 @@ small {
   text-overflow: ellipsis;
 }
 
-#monitor-list [data-problem] small {
-  color: var(--accent-bad);
+#monitor-list button {
+  flex: none;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--text-soft);
+}
+
+#monitor-list button .icon {
+  width: 13px;
+  height: 13px;
 }
 
 #monitor-list:empty {
@@ -1615,4 +1669,8 @@ small {
     transition: none;
     animation: none;
   }
+}
+
+#monitors .entry {
+  width: 320px;
 }

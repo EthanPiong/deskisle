@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addMonitor, parseAddress, readMonitors, recordStatus, type Monitor } from '../source/monitors.ts';
+import { addMonitor, editMonitor, worstFirst, parseAddress, readMonitors, recordStatus, type Monitor } from '../source/monitors.ts';
 
 const monitor = (extra: Partial<Monitor> = {}): Monitor => ({ address: 'https://a.test', failures: 0, status: 200, ...extra });
 
@@ -29,4 +29,17 @@ test('down is told after two failures in a row and only once, and recovery once'
 test('saved monitors are read back safely', () => {
   assert.deepEqual(readMonitors(JSON.stringify([monitor()])), [monitor()]);
   for (const saved of [null, 'x', '{}', '[null,{"address":"--x"}]']) assert.deepEqual(readMonitors(saved), [], String(saved));
+});
+
+test('an edited address starts over, and cannot become one already watched', () => {
+  const list = [monitor({ address: 'https://a.test', failures: 3, status: 500 }), monitor({ address: 'https://b.test' })];
+  assert.deepEqual(editMonitor(list, 'https://a.test', 'https://c.test'), [{ address: 'https://c.test', failures: 0, status: null }, list[1]]);
+  assert.equal(editMonitor(list, 'https://a.test', 'https://b.test'), list);
+  assert.equal(editMonitor(list, 'https://a.test', 'https://a.test'), list);
+});
+
+test('sites that need a look come first', () => {
+  const list = [monitor({ address: 'https://up.test' }), monitor({ address: 'https://once.test', failures: 1 }), monitor({ address: 'https://down.test', failures: 2 })];
+  assert.deepEqual(worstFirst(list).map(entry => entry.address), ['https://down.test', 'https://once.test', 'https://up.test']);
+  assert.equal(list[0]!.address, 'https://up.test');
 });

@@ -114,7 +114,7 @@ The `More` button opens two small tools.
 </p>
 
 - **File shelf** keeps files within reach. Drop a file on the bar or add what you copied in Explorer. Drag it out later or click it to copy.
-- **Site monitor** checks your addresses every minute. It tells you when one fails twice in a row and when it comes back.
+- **Site monitor** checks up to 10 addresses every minute. Add, edit or remove them in the list. An icon shows whether each is up, being retried or down. The ones that need a look come first. It tells you when one fails twice in a row and when it comes back. It only works while your PC is on.
 
 
 <p align="center">

@@ -44,7 +44,7 @@
           },
           {
             "program": "desktop-watch.exe",
-            "argsRegex": "^--check https?://[A-Za-z0-9.:/_?=&%~+#-]+$"
+            "argsRegex": "^--check( https?://[A-Za-z0-9.:/_?=&%~+#-]+){1,10}$"
           },
           {
             "program": "desktop-watch.exe",

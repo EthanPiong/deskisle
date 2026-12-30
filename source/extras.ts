@@ -1,7 +1,7 @@
 // The panels reached from the More button.
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { shellExec } from 'zebar';
-import { addMonitor, isDown, parseAddress, readMonitors, recordStatus, MOST_MONITORS, type Monitor } from './monitors.ts';
+import { addMonitor, editMonitor, isDown, parseAddress, readMonitors, recordStatus, worstFirst, type Monitor } from './monitors.ts';
 import { addFiles, encodePath, fileName, readFiles, readShelf } from './shelf.ts';
 import { text } from './text.ts';
 
@@ -27,75 +27,131 @@ const MONITORS_KEY = 'monitors';
 const CHECK_PAUSE = 60_000;
 let monitors = readMonitors(localStorage.getItem(MONITORS_KEY));
 
-// A list row: what it is, a short state, and a button that takes it away.
-function createEntry(name: string, state: string, remove: () => void): HTMLLIElement {
-  const row = document.createElement('li');
-  const label = createElement('span', name);
-  label.title = name;
-  const button = createElement('button', '×');
-  button.className = 'forget';
-  button.title = button.ariaLabel = text.remove(name);
-  button.addEventListener('click', remove);
-  row.append(label, createElement('small', state), button);
-  return row;
-}
+const shortAddress = (address: string): string => address.replace(/^https?:\/\//, '');
+// The address being changed in the field, if any.
+let edited: string | null = null;
 
 // The More button counts the sites that are down.
 function showCounts(): void {
   const down = monitors.filter(isDown).length;
+  const up = monitors.filter(monitor => monitor.status !== null && monitor.failures === 0).length;
   getElement('more-count').textContent = down > 0 ? String(down) : '';
   getElement('open-more').toggleAttribute('data-problem', down > 0);
   getElement('monitors-state').textContent = down > 0 ? text.sitesDown(down) : text.sitesWatched(monitors.length);
+  getElement('monitor-summary').textContent = monitors.length > 0 ? text.siteSummary(down, up) : '';
 }
 
-function setMonitors(next: Monitor[]): void {
-  monitors = next;
-  localStorage.setItem(MONITORS_KEY, JSON.stringify(monitors));
-  const rows = monitors.map(monitor => {
-    const { address, status } = monitor;
-    const state = isDown(monitor) ? text.down(status ?? 0) : status === null ? text.checking : monitor.failures > 0 ? text.retrying : text.up;
-    const row = createEntry(address.replace(/^https?:\/\//, ''), state, () => setMonitors(monitors.filter(other => other.address !== address)));
-    if (isDown(monitor)) row.dataset.problem = 'true';
-    return row;
+function createAction(label: string, content: Node, run: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.title = button.ariaLabel = label;
+  button.append(content);
+  button.addEventListener('click', run);
+  return button;
+}
+
+function createRow(monitor: Monitor): HTMLLIElement {
+  const { address, status } = monitor;
+  const state = isDown(monitor) ? 'down' : status === null ? 'checking' : monitor.failures > 0 ? 'retrying' : 'up';
+  const row = document.createElement('li');
+  row.dataset.state = state;
+  row.toggleAttribute('data-edited', address === edited);
+  const name = createElement('span', shortAddress(address));
+  name.title = address;
+  const badge = document.createElement('b');
+  badge.className = 'badge';
+  badge.role = 'img';
+  badge.title = badge.ariaLabel = state === 'down' ? text.down(status ?? 0) : text.siteState[state];
+  badge.append((getElement(`site-${state}-icon`) as HTMLTemplateElement).content.cloneNode(true));
+  const icon = (getElement('edit-icon') as HTMLTemplateElement).content.cloneNode(true);
+  const edit = createAction(text.edit(shortAddress(address)), icon, () => startEditing(address));
+  const forget = createAction(text.remove(shortAddress(address)), document.createTextNode('×'), () => {
+    if (edited === address) stopEditing();
+    setMonitors(monitors.filter(other => other.address !== address));
   });
-  // Rebuilt only on a change, so a click or the keyboard focus is not lost to a routine check.
+  forget.className = 'forget';
+  row.append(badge, name, edit, forget);
+  return row;
+}
+
+function showMonitors(): void {
+  const rows = worstFirst(monitors).map(createRow);
+  // Rebuilt only on a change, so a click, the focus or the scroll position is not lost to a routine check.
   const list = getElement('monitor-list');
-  const shown = rows.map(row => row.textContent).join('\n');
+  const shown = rows.map(row => row.outerHTML).join('');
   if (list.dataset.shown !== shown) list.replaceChildren(...rows);
   list.dataset.shown = shown;
   showCounts();
 }
 
-async function check(island: Island, address: string): Promise<void> {
-  const result = await shellExec(island.helper(), ['--check', address]);
-  const current = monitors.find(monitor => monitor.address === address);
-  if (!current || result.code !== 0) return;
-  const { monitor, change } = recordStatus(current, Number(result.stdout) || 0);
-  setMonitors(monitors.map(other => (other.address === address ? monitor : other)));
-  if (change) island.alert(text.siteChanged[change](address.replace(/^https?:\/\//, '')));
+function setMonitors(next: Monitor[]): void {
+  monitors = next;
+  localStorage.setItem(MONITORS_KEY, JSON.stringify(monitors));
+  showMonitors();
+}
+
+function startEditing(address: string): void {
+  edited = address;
+  const field = getElement('monitor-field') as HTMLInputElement;
+  field.value = address;
+  field.setCustomValidity('');
+  getElement('monitor-add').textContent = text.save;
+  getElement('monitor-note').textContent = text.editHint;
+  field.focus();
+  showMonitors();
+}
+
+function stopEditing(): void {
+  edited = null;
+  (getElement('monitor-field') as HTMLInputElement).value = '';
+  getElement('monitor-add').textContent = text.add;
+  getElement('monitor-note').textContent = '';
+  showMonitors();
+}
+
+// One helper process asks every address at the same time.
+async function check(island: Island, addresses: string[]): Promise<void> {
+  if (addresses.length === 0) return;
+  const result = await shellExec(island.helper(), ['--check', ...addresses]);
+  if (result.code !== 0) return;
+  const statuses = result.stdout.trim().split(' ').map(Number);
+  const changes: string[] = [];
+  const next = monitors.map(current => {
+    const index = addresses.indexOf(current.address);
+    if (index < 0) return current;
+    const { monitor, change } = recordStatus(current, statuses[index] || 0);
+    if (change) changes.push(text.siteChanged[change](shortAddress(current.address)));
+    return monitor;
+  });
+  setMonitors(next);
+  if (changes.length > 0) island.alert(changes.join(' · '));
 }
 
 function setUpMonitors(island: Island, repeat: (task: () => Promise<void>, pause: number) => void): void {
   const field = getElement('monitor-field') as HTMLInputElement;
   field.placeholder = field.ariaLabel = text.addressHint;
   field.addEventListener('input', () => field.setCustomValidity(''));
+  field.addEventListener('keydown', event => {
+    if (event.key === 'Escape') stopEditing();
+  });
   getElement('monitor-form').addEventListener('submit', event => {
     event.preventDefault();
     const address = parseAddress(field.value);
-    field.setCustomValidity(address ? '' : text.addressRefused);
-    getElement('monitor-note').textContent = address ? (monitors.length >= MOST_MONITORS ? text.listFull : '') : text.addressRefused;
-    if (!address) return;
-    const next = addMonitor(monitors, address);
-    // With a full list the typed address stays in the field.
-    if (next === monitors && monitors.length >= MOST_MONITORS) return;
-    field.value = '';
-    setMonitors(next);
-    check(island, address).catch(island.report);
+    const next = !address ? monitors : edited ? editMonitor(monitors, edited, address) : addMonitor(monitors, address);
+    // A refused address stays in the field, with the reason under it.
+    if (!address || (next === monitors && address !== edited)) {
+      const reason = !address ? text.addressRefused : monitors.some(monitor => monitor.address === address) ? text.alreadyWatched : text.listFull;
+      getElement('monitor-note').textContent = reason;
+      return;
+    }
+    const isChanged = next !== monitors;
+    monitors = next;
+    stopEditing();
+    setMonitors(monitors);
+    if (isChanged) check(island, [address]).catch(island.report);
   });
   setMonitors(monitors);
-  repeat(async () => {
-    await Promise.all(monitors.map(monitor => check(island, monitor.address)));
-  }, CHECK_PAUSE);
+  repeat(() => check(island, monitors.map(monitor => monitor.address)), CHECK_PAUSE);
 }
 
 const FILES_KEY = 'files';

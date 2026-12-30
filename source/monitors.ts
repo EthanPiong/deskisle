@@ -24,6 +24,16 @@ export function addMonitor(monitors: Monitor[], address: string): Monitor[] {
 
 export const isDown = (monitor: Monitor): boolean => monitor.failures >= FAILURES_BEFORE_DOWN;
 
+export function editMonitor(monitors: Monitor[], from: string, to: string): Monitor[] {
+  if (monitors.some(monitor => monitor.address === to)) return monitors;
+  return monitors.map(monitor => (monitor.address === from ? { address: to, failures: 0, status: null } : monitor));
+}
+
+// Down, then failing once, then the rest in the order they were added.
+export function worstFirst(monitors: Monitor[]): Monitor[] {
+  return [...monitors].sort((first, second) => Math.min(second.failures, FAILURES_BEFORE_DOWN) - Math.min(first.failures, FAILURES_BEFORE_DOWN));
+}
+
 export function recordStatus(monitor: Monitor, status: number): { monitor: Monitor; change: 'down' | 'up' | null } {
   const isUp = status > 0 && status < 400;
   const next = { ...monitor, status, failures: isUp ? 0 : monitor.failures + 1 };

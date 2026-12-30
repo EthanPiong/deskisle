@@ -1,5 +1,6 @@
 using System;
 using System.Net;
+using System.Threading;
 
 // The requests the page itself is not allowed to make.
 static class Web
@@ -14,7 +15,7 @@ static class Web
     }
 
     // Only whether the address answers matters, so the body is never read.
-    public static int Check(string address)
+    static int Status(string address)
     {
         int status = 0;
         if (address.StartsWith("http://", StringComparison.Ordinal) || address.StartsWith("https://", StringComparison.Ordinal))
@@ -28,9 +29,25 @@ static class Web
                 var response = problem.Response as HttpWebResponse;
                 if (response != null) status = (int)response.StatusCode;
             }
-            catch (UriFormatException) { }
+            // It runs on its own thread, where anything uncaught would end the program.
+            catch (Exception) { }
         }
-        Console.Write(status);
+        return status;
+    }
+
+    // One process for the whole list, with the addresses asked at the same time.
+    public static int Check(string[] addresses)
+    {
+        var statuses = new int[addresses.Length];
+        var threads = new Thread[addresses.Length];
+        for (int number = 0; number < addresses.Length; number++)
+        {
+            int index = number;
+            threads[index] = new Thread(() => statuses[index] = Status(addresses[index]));
+            threads[index].Start();
+        }
+        foreach (var thread in threads) thread.Join();
+        Console.Write(string.Join(" ", statuses));
         return 0;
     }
 }
