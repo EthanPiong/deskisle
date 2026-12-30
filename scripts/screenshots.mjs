@@ -132,6 +132,7 @@ async function open(before) {
 }
 
 const recorded = {};
+const heights = {};
 async function clip(name, scene, before) {
   await open(before);
   await wait(0.8);
@@ -140,6 +141,7 @@ async function clip(name, scene, before) {
   await wait(1.2);
   const height = Math.round(Math.min(HEIGHT, Math.max(190, Math.ceil(lowest) + 24)) * SCALE);
   recorded[name] = frames;
+  heights[name] = height;
   writeFileSync(`${repository}/docs/images/${name}.png`, animate(frames, height, RATE));
   console.log(name, frames.length, 'frames,', height / 2, 'high');
 }
@@ -253,8 +255,9 @@ await run("document.getElementById('pointer').remove()");
 writeFileSync(`${repository}/docs/images/bar.png`, Buffer.from((await call('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: WIDTH, height: 60, scale: 1 } })).data, 'base64'));
 
 // The tour at the top of the page. Every clip starts and ends on the same bar, so they join up.
-const tour = ['sessions', 'approve', 'camera'].flatMap(name => recorded[name]);
-writeFileSync(`${repository}/docs/images/demo.png`, animate(tour, Math.round(HEIGHT * SCALE), RATE));
+const toured = ['sessions', 'approve', 'camera'];
+const tour = toured.flatMap(name => recorded[name]);
+writeFileSync(`${repository}/docs/images/demo.png`, animate(tour, Math.max(...toured.map(name => heights[name])), RATE));
 console.log('demo', tour.length, 'frames; problems', JSON.stringify(problems));
 await call('Browser.close');
 server.close(); edge.kill(); process.exit(0);
