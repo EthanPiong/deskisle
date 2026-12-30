@@ -8,7 +8,7 @@ using System.Web.Script.Serialization;
 // Kept are the kind of event, the project folder name, and where to find the session, never what was said.
 static class SessionAlerts
 {
-    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "my-topbar", "alerts");
+    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "deskisle", "alerts");
     static readonly TimeSpan Stale = TimeSpan.FromMinutes(1);
 
     static string Field(Dictionary<string, object> input, string name)

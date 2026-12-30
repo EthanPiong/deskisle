@@ -21,7 +21,7 @@ test('removing takes only the island hooks out', () => {
 });
 
 test('a session line is read and anything else is ignored', () => {
-  assert.deepEqual(readSession('{"session":"done","folder":"my-topbar"}'), { kind: 'done', folder: 'my-topbar' });
+  assert.deepEqual(readSession('{"session":"done","folder":"deskisle"}'), { kind: 'done', folder: 'deskisle' });
   for (const line of ['desktop', '{"session":"rm","folder":"a"}', '{"session":"done"}', '{"ports":[]}', 'null']) assert.equal(readSession(line), null, line);
 });
 

@@ -36,7 +36,7 @@ export function addHooks(settings: Settings, command: string): Settings & { hook
 if (import.meta.main) {
   const file = join(homedir(), '.claude', 'settings.json');
   const settings = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-  const helper = join(homedir(), '.glzr', 'zebar', 'my-topbar', 'desktop-watch.exe').replaceAll('\\', '/');
+  const helper = join(homedir(), '.glzr', 'zebar', 'deskisle', 'desktop-watch.exe').replaceAll('\\', '/');
   const isRemoval = process.argv.includes('remove');
   if (existsSync(file)) copyFileSync(file, `${file}.bak-topbar`);
   writeFileSync(file, `${JSON.stringify(isRemoval ? removeHooks(settings) : addHooks(settings, `"${helper}" --hook`), null, 2)}\n`);

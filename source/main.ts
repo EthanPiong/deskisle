@@ -129,7 +129,7 @@ function showAlert(kind: 'offline' | 'battery-low' | 'time-is-up' | 'account' | 
 }
 
 function reportError(error: unknown): void {
-  console.error('[my-topbar]', error);
+  console.error('[deskisle]', error);
 }
 
 async function showFace(next: Face, isAnimated: boolean): Promise<void> {

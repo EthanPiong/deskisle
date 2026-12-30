@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { findCswap, findDocker } from './docker.ts';
 
 const zebarFolder = join(homedir(), '.glzr', 'zebar');
-const packFolder = join(zebarFolder, 'my-topbar');
+const packFolder = join(zebarFolder, 'deskisle');
 const settingsFile = join(zebarFolder, 'settings.json');
 
 cpSync('dist', packFolder, { recursive: true });
@@ -28,7 +28,7 @@ console.log(`Copied to ${packFolder}`);
 if (existsSync(settingsFile)) {
   console.log(`Kept the existing ${settingsFile}`);
 } else {
-  const startupConfigs = [{ pack: 'my-topbar', widget: 'topbar', preset: 'default' }];
+  const startupConfigs = [{ pack: 'deskisle', widget: 'topbar', preset: 'default' }];
   writeFileSync(settingsFile, `${JSON.stringify({ startupConfigs }, null, 2)}\n`);
   console.log(`Created ${settingsFile}`);
 }

@@ -1,5 +1,5 @@
 {
-  "name": "my-topbar",
+  "name": "deskisle",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -17,6 +17,7 @@
     "typecheck": "tsc",
     "build": "node scripts/build.ts",
     "deploy": "npm run build && node scripts/deploy.ts",
-    "hooks": "node scripts/hooks.ts"
+    "hooks": "node scripts/hooks.ts",
+    "screenshots": "node scripts/screenshots.mjs"
   }
 }
