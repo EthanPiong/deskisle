@@ -1217,15 +1217,6 @@ small {
   background: var(--button);
 }
 
-#session-list button::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent-good);
-}
-
 #session-list button:hover {
   background: var(--button-pointed);
 }
@@ -1238,16 +1229,43 @@ small {
   white-space: nowrap;
 }
 
-#session-list [data-state='approval'] button::before,
-#session-list [data-state='question'] button::before {
-  background: var(--accent-warning);
+#session-list em {
+  flex: none;
+  width: 92px;
+  border-radius: 9px;
+  background: var(--state);
+  color: var(--on-battery);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 
-#session-list [data-state='limit'] button::before {
-  background: var(--accent-bad);
+#session-list li {
+  width: 280px;
+  --state: var(--accent-good);
 }
 
-#session-list [data-state='working'] button::before,
-#session-list [data-seen] button::before {
-  background: var(--track);
+#session-list [data-state='approval'] {
+  --state: var(--accent-countdown);
+}
+
+#session-list [data-state='question'] {
+  --state: var(--plan-pro);
+}
+
+#session-list [data-state='limit'] {
+  --state: var(--accent-bad);
+}
+
+/* Nothing to do for these, so they stay quiet. */
+#session-list [data-state='working'],
+#session-list [data-seen] {
+  --state: var(--track);
+}
+
+#session-list [data-state='working'] em,
+#session-list [data-seen] em {
+  color: var(--text-soft);
 }

@@ -489,7 +489,8 @@ function ageOf(at: number): string {
 function createSessionRow({ id, folder, state, at, seen, window, tab, pid }: Session): HTMLLIElement {
   const button = createElement('button', '');
   button.type = 'button';
-  button.append(createElement('span', folder), createElement('small', `${text.sessionStates[state]} · ${ageOf(at)}`));
+  const label = createElement('em', text.sessionStates[state]);
+  button.append(createElement('span', folder), createElement('small', ageOf(at)), label);
   button.addEventListener('click', () => {
     setSessions(markSeen(sessions, id));
     panel = null;
@@ -568,7 +569,12 @@ function readWatcher(output: string): void {
     const devices = readBatteries(output);
     if (devices) return showDevices(devices);
     const alive = readAlive(output);
-    if (alive) return setSessions(keepAlive(sessions, alive));
+    if (alive) {
+      const kept = keepAlive(sessions, alive);
+      // Programs come and go all the time; rebuilding the rows each time could swallow a click.
+      if (kept.length < sessions.length) setSessions(kept);
+      return;
+    }
     const session = readSession(output);
     if (session) return announce(session);
     const notification = readNotification(output);
