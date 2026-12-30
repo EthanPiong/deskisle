@@ -156,7 +156,7 @@ async function updateVisibility(): Promise<void> {
     if (!isDesktopInView) hover = updateIsland(hover, cursor, area, now);
     if (panel && !notice) panelHover = updateIsland(panelHover, cursor, area, now);
     // Typing keeps the list open even when the mouse has moved away.
-    const isSearching = (panel === 'ports' || panel === 'account-name' || panel === 'monitors') && document.hasFocus() && document.activeElement instanceof HTMLInputElement;
+    const isSearching = (panel === 'ports' || panel === 'account-name' || panel === 'monitors' || panel === 'todos') && document.hasFocus() && (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement);
     if (!panelHover.raised && !isSearching) panel = null;
   }
   if (notice && now > notice.until) notice = null;

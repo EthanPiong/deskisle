@@ -3,8 +3,9 @@ import { shellExec } from 'zebar';
 import { monthGrid, readCalendar, upcoming } from './ical.ts';
 import { addMonitor, isDown, parseAddress, readMonitors, recordStatus, MOST_MONITORS, type Monitor } from './monitors.ts';
 import { text } from './text.ts';
+import { addTodo, readTodos, removeTodo, toggleTodo, type Todo } from './todos.ts';
 
-export type ExtraPanel = 'calendar' | 'more' | 'monitors';
+export type ExtraPanel = 'calendar' | 'more' | 'monitors' | 'todos';
 
 export interface Island {
   helper: () => string;
@@ -128,6 +129,46 @@ function setUpMonitors(island: Island, repeat: (task: () => Promise<void>, pause
   }, CHECK_PAUSE);
 }
 
+const TODOS_KEY = 'todos';
+const NOTE_KEY = 'note';
+let todos = readTodos(localStorage.getItem(TODOS_KEY));
+
+function setTodos(next: Todo[]): void {
+  todos = next;
+  localStorage.setItem(TODOS_KEY, JSON.stringify(todos));
+  const rows = todos.map(({ id, title, isDone }) => {
+    const row = document.createElement('li');
+    const tick = createElement('button', title);
+    tick.className = 'tick';
+    tick.title = title;
+    tick.ariaPressed = String(isDone);
+    tick.addEventListener('click', () => setTodos(toggleTodo(todos, id)));
+    const forget = createElement('button', '×');
+    forget.className = 'forget';
+    forget.title = forget.ariaLabel = text.remove(title);
+    forget.addEventListener('click', () => setTodos(removeTodo(todos, id)));
+    row.append(tick, forget);
+    return row;
+  });
+  getElement('todo-list').replaceChildren(...rows);
+  getElement('todos-state').textContent = text.tasksLeft(todos.filter(todo => !todo.isDone).length);
+}
+
+function setUpTodos(): void {
+  const field = getElement('todo-field') as HTMLInputElement;
+  field.placeholder = field.ariaLabel = text.newTask;
+  getElement('todo-form').addEventListener('submit', event => {
+    event.preventDefault();
+    setTodos(addTodo(todos, field.value, crypto.randomUUID()));
+    field.value = '';
+  });
+  const note = getElement('note') as HTMLTextAreaElement;
+  note.placeholder = note.ariaLabel = text.note;
+  note.value = localStorage.getItem(NOTE_KEY) ?? '';
+  note.addEventListener('input', () => localStorage.setItem(NOTE_KEY, note.value));
+  setTodos(todos);
+}
+
 // Panels that are opened from the More button and go back to it.
 function setUpPage(island: Island, name: ExtraPanel, heading: string, opener = `open-${name}`): void {
   getElement(opener).addEventListener('click', () => island.open(name));
@@ -153,4 +194,8 @@ export function setUpExtras(island: Island, repeat: (task: () => Promise<void>, 
   getElement('monitors-label').textContent = text.monitors;
   getElement('monitor-add').textContent = text.add;
   setUpMonitors(island, repeat);
+  setUpPage(island, 'todos', text.todos);
+  getElement('todos-label').textContent = text.todos;
+  getElement('todo-add').textContent = text.add;
+  setUpTodos();
 }

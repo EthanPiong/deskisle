@@ -1,5 +1,9 @@
 export const text = {
   offline: 'Offline',
+  todos: 'To-do',
+  newTask: 'New task',
+  note: 'Notes',
+  tasksLeft: (count: number) => `${count} left`,
   more: 'More',
   add: 'Add',
   remove: (name: string) => `Remove ${name}`,

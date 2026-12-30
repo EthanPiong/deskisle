@@ -232,8 +232,18 @@
           <span id="more-heading" class="heading"></span>
         </header>
         <ul id="more-list">
+          <li><button id="open-todos" type="button"><span id="todos-label"></span><small id="todos-state"></small></button></li>
           <li><button id="open-monitors" type="button"><span id="monitors-label"></span><small id="monitors-state"></small></button></li>
         </ul>
+      </section>
+      <section id="todos" class="face panel list-panel">
+        <header>
+          <button id="todos-back" type="button" class="back"><svg class="icon" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></button>
+          <span id="todos-heading" class="heading"></span>
+        </header>
+        <form id="todo-form" class="entry"><input id="todo-field" type="text" maxlength="200" autocomplete="off"><button id="todo-add" type="submit"></button></form>
+        <ul id="todo-list"></ul>
+        <textarea id="note" rows="4" maxlength="4000" spellcheck="false"></textarea>
       </section>
       <section id="monitors" class="face panel list-panel">
         <header>
