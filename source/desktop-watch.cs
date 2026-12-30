@@ -110,8 +110,9 @@ static class DesktopWatch
 
         bool? shown = null, quiet = null;
         ReceiverBattery.Listen();
+        PrivacyUse.Listen();
         var notifications = new BrowserNotifications();
-        string lastProblem = null, lastPorts = null, lastBatteries = null, lastAlive = null, lastRequests = null;
+        string lastProblem = null, lastPorts = null, lastBatteries = null, lastAlive = null, lastRequests = null, lastUsage = null;
         for (int check = 0; ; check++)
         {
             bool isDesktopInView = IsDesktopInView();
@@ -142,6 +143,9 @@ static class DesktopWatch
             if (check % ChecksPerNotificationRead == 0)
             {
                 Approvals.Beat();
+                string usage = PrivacyUse.Describe();
+                if (usage != lastUsage) Console.Out.WriteLine(usage);
+                lastUsage = usage;
                 string requests = Approvals.Pending();
                 if (requests != lastRequests) Console.Out.WriteLine(requests);
                 lastRequests = requests;

@@ -32,6 +32,7 @@ import {
 } from './accounts.ts';
 import { applyEvent, countWaiting, keepAlive, markSeen, readAlive, readSession, readStored, sortSessions, type Session, type SessionEvent } from './sessions.ts';
 import { canAllow, readRequests, type ApprovalRequest } from './approvals.ts';
+import { readUsage, type Usage } from './privacy.ts';
 import { LOW_PERCENT, newLowBatteries, readBatteries, type DeviceBattery } from './batteries.ts';
 import { updateIsland, type IslandState } from './island.ts';
 import {
@@ -623,6 +624,15 @@ async function decideRequest(decision: 'allow' | 'deny'): Promise<void> {
   await shellExec(getHelper(), ['--decide', request.id, decision]);
 }
 
+function showUsage(usage: Usage): void {
+  for (const [device, programs] of Object.entries(usage) as [keyof Usage, string[]][]) {
+    const mark = getElement(`${device}-use`);
+    mark.hidden = programs.length === 0;
+    if (programs.length > 0) describe(mark.id, text.inUse[device](programs.join(', ')));
+  }
+  getElement('privacy').hidden = usage.microphone.length === 0 && usage.camera.length === 0;
+}
+
 function readWatcher(output: string): void {
   if (output === 'desktop' || output === 'app') isDesktopInView = output === 'desktop';
   else if (output === 'quiet' || output === 'loud') isQuiet = output === 'quiet';
@@ -637,6 +647,8 @@ function readWatcher(output: string): void {
     if (devices) return showDevices(devices);
     const waiting = readRequests(output);
     if (waiting) return setRequests(waiting);
+    const usage = readUsage(output);
+    if (usage) return showUsage(usage);
     const alive = readAlive(output);
     if (alive) {
       const kept = keepAlive(sessions, alive);

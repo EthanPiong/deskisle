@@ -1,5 +1,6 @@
 export const text = {
   offline: 'Offline',
+  inUse: { microphone: (programs: string) => `Microphone in use by ${programs}`, camera: (programs: string) => `Camera in use by ${programs}` },
   permit: (folder: string, tool: string) => `${folder} wants to use ${tool}`,
   permitWaiting: (count: number) => (count > 1 ? `+${count - 1} more` : ''),
   permitHidden: 'Too long to check here. Answer it in the terminal.',
