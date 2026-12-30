@@ -31,13 +31,12 @@ const shortAddress = (address: string): string => address.replace(/^https?:\/\//
 // The row being edited is made once and kept, so a check in the meantime does not wipe what was typed.
 let editing: { address: string; row: HTMLLIElement } | null = null;
 
-// The More button counts the sites that are down.
+// The button counts the sites that are down.
 function showCounts(): void {
   const down = monitors.filter(isDown).length;
   const up = monitors.filter(monitor => monitor.status !== null && monitor.failures === 0).length;
-  getElement('more-count').textContent = down > 0 ? String(down) : '';
-  getElement('open-more').toggleAttribute('data-problem', down > 0);
-  getElement('monitors-state').textContent = down > 0 ? text.sitesDown(down) : text.sitesWatched(monitors.length);
+  getElement('monitors-count').textContent = down > 0 ? String(down) : '';
+  getElement('open-monitors').toggleAttribute('data-problem', down > 0);
   getElement('monitor-summary').textContent = monitors.length > 0 ? text.siteSummary(down, up) : '';
 }
 
@@ -222,7 +221,7 @@ function setShelf(island: Island, next: string[]): void {
   });
   getElement('file-list').replaceChildren(...rows);
   getElement('files-note').textContent = shelf.length === 0 ? text.shelfEmpty : text.shelfHint;
-  getElement('files-state').textContent = text.filesHeld(shelf.length);
+  getElement('files-count').textContent = shelf.length > 0 ? String(shelf.length) : '';
 }
 
 async function setUpShelf(island: Island): Promise<void> {
@@ -242,10 +241,9 @@ async function setUpShelf(island: Island): Promise<void> {
   });
 }
 
-// Panels that are opened from the More button and go back to it.
-function setUpPage(island: Island, name: ExtraPanel, heading: string, opener = `open-${name}`): void {
-  getElement(opener).addEventListener('click', () => island.open(name));
-  getElement(`${name}-back`).addEventListener('click', () => (name === 'more' ? island.close() : island.open('more')));
+function setUpPage(island: Island, name: ExtraPanel, heading: string): void {
+  getElement(`open-${name}`).addEventListener('click', () => island.open(name));
+  getElement(`${name}-back`).addEventListener('click', island.close);
   getElement(`${name}-back`).title = getElement(`${name}-back`).ariaLabel = text.back;
   getElement(`${name}-heading`).textContent = heading;
 }
@@ -253,11 +251,10 @@ function setUpPage(island: Island, name: ExtraPanel, heading: string, opener = `
 export function setUpExtras(island: Island, repeat: (task: () => Promise<void>, pause: number) => void): void {
   setUpPage(island, 'more', text.more);
   getElement('open-more').title = getElement('open-more').ariaLabel = text.more;
+  for (const id of ['open-monitors', 'open-files']) getElement(id).title = getElement(id).ariaLabel = id === 'open-files' ? text.files : text.monitors;
   setUpPage(island, 'monitors', text.monitors);
-  getElement('monitors-label').textContent = text.monitors;
   getElement('monitor-add').textContent = text.add;
   setUpMonitors(island, repeat);
   setUpPage(island, 'files', text.files);
-  getElement('files-label').textContent = text.files;
   setUpShelf(island).catch(island.report);
 }

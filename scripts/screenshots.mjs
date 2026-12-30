@@ -108,6 +108,10 @@ await run("for (const [address] of [['shop.example.com'], ['staging.example.com'
 await extra('more', "document.getElementById('open-more').click()");
 await run("document.querySelector('#monitor-list li:last-child button').click()");
 await extra('monitor', "document.getElementById('open-more').click(); document.getElementById('open-monitors').click()");
+await run("document.getElementById('monitors-back').click()");
+await run("document.getElementById('island').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))");
+await sleep(900);
+await still('settings');
 
 const chunk = (type, data) => {
   const body = Buffer.concat([Buffer.from(type), data]);

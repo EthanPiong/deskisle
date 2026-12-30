@@ -47,6 +47,7 @@ import {
   type SiteNotification,
 } from './sites.ts';
 import { getIslandArea, reshape, slideIn, slideOut, syncWindow } from './stage.ts';
+import { setUpPins, showMore, showSettings } from './menu.ts';
 import { RESHAPE_EASING } from './motion.ts';
 import { text } from './text.ts';
 import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
@@ -54,7 +55,7 @@ import { buildTopbarView, formatClock, type SystemReadings } from './view.ts';
 declare const DOCKER_PROGRAM: string;
 declare const CSWAP_PROGRAM: string;
 
-type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites' | 'sessions' | 'permit' | ExtraPanel;
+type Panel = 'music' | 'countdown' | 'containers' | 'ports' | 'accounts' | 'account-settings' | 'account-name' | 'inbox' | 'sites' | 'sessions' | 'permit' | 'settings' | ExtraPanel;
 type Notice = 'alert' | 'song' | 'message' | 'ask' | 'session' | 'watching' | 'permit';
 type Face = 'summary' | Panel | Notice;
 
@@ -1107,6 +1108,13 @@ function createCustomChoice(createChoice: (minutes: () => number) => HTMLButtonE
   return button;
 }
 
+let isFromMore = false;
+
+function closePanel(): void {
+  panel = isFromMore ? 'more' : null;
+  isFromMore = false;
+}
+
 function setUpControls(): void {
   onClick('open-music', () => openPanel('music'));
   onClick('open-countdown', () => openPanel('countdown'));
@@ -1114,7 +1122,18 @@ function setUpControls(): void {
     selectProject(null);
     openPanel('containers');
   });
-  for (const id of ['music', 'countdown', 'inbox', 'sites', 'ports', 'accounts', 'sessions']) onClick(`${id}-back`, () => (panel = null));
+  for (const id of ['music', 'countdown', 'inbox', 'sites', 'ports', 'accounts', 'sessions', 'settings']) onClick(`${id}-back`, closePanel);
+  setUpPins();
+  // A panel opened from More goes back to it. A button on the bar itself does not.
+  getElement('summary').addEventListener('click', () => (isFromMore = false), true);
+  onClick('open-more', () => showMore(feature => {
+    getElement(`open-${feature}`).click();
+    isFromMore = true;
+  }));
+  onClick('open-sites', () => openPanel('sites'));
+  describe('open-sites', text.sitePermissions);
+  describe('settings-back', text.back);
+  showText('settings-heading', text.settings);
   onClick('open-ports', () => {
     isSystemShown = false;
     getSearch().value = '';
@@ -1187,7 +1206,7 @@ function setUpControls(): void {
   onClick('keep-going', () => toggleKeepGoing().catch(reportError));
   onClick('auto-switch', () => toggleAutoSwitch().catch(reportError));
   onClick('containers-back', () => {
-    if (selectedProject === null) panel = null;
+    if (selectedProject === null) closePanel();
     else selectProject(null);
   });
   onClick('alert', () => (notice = null));
@@ -1198,7 +1217,9 @@ function setUpControls(): void {
   document.addEventListener('contextmenu', event => {
     event.preventDefault();
     notice = null;
-    openPanel('sites');
+    isFromMore = false;
+    showSettings();
+    openPanel('settings');
   });
   onClick('music-previous', () => providers.outputMap.media?.previous());
   onClick('music-toggle', () => providers.outputMap.media?.togglePlayPause());
@@ -1297,7 +1318,7 @@ showFace('summary', false).catch(reportError);
 repeat(syncWindow, 1000);
 repeat(updateVisibility, 80);
 repeat(watchDesktop, 5000);
-setUpExtras({ helper: getHelper, open: openPanel, close: () => (panel = null), report: reportError, alert: message => showAlert('monitor', message) }, repeat);
+setUpExtras({ helper: getHelper, open: openPanel, close: closePanel, report: reportError, alert: message => showAlert('monitor', message) }, repeat);
 syncApprovals().catch(reportError);
 if (DOCKER_PROGRAM) repeat(readContainers, 10_000);
 // The reset notice needs fresh usage, so it is read once a minute; cswap caches what it fetched.

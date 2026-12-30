@@ -1376,27 +1376,10 @@ small {
   display: flex;
 }
 
-#more-count:empty,
 .note:empty {
   display: none;
 }
 
-#open-more[data-problem] {
-  color: var(--accent-bad);
-}
-
-#more-list button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 280px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--button);
-}
-
-#more-list small,
 #monitor-list small,
 .note {
   color: var(--text-soft);
@@ -1686,4 +1669,45 @@ small {
   color: inherit;
   font: inherit;
   user-select: text;
+}
+
+/* A tool that is not pinned still shows while it needs a look. */
+.activities button[data-unpinned]:not([data-countdown='running'], [data-countdown='paused'], [data-asking], [data-problem]) {
+  display: none;
+}
+
+#monitors-count:empty,
+#files-count:empty,
+#sites-count {
+  display: none;
+}
+
+#open-monitors[data-problem] {
+  color: var(--accent-bad);
+}
+
+#more-list button,
+#settings-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 280px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--button);
+}
+
+#settings-list button {
+  padding-block: 6px;
+}
+
+#more-list span,
+#settings-list span {
+  flex: 1;
+  text-align: left;
+}
+
+#settings-list .switch {
+  display: flex;
+  flex: none;
 }

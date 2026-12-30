@@ -107,7 +107,13 @@ When a program starts using your camera or microphone, the island shows a green 
 
 ## More
 
-The `More` button opens two small tools.
+Right-click the bar to choose which tools have their own button. The bar holds up to five. The others are listed under `More`. A tool that needs you still shows on the bar.
+
+<p align="center">
+  <img src="docs/images/settings.png" width="100%" alt="A list of tools with a switch for each">
+</p>
+
+Two of the tools are these.
 
 <p align="center">
   <img src="docs/images/more.png" width="100%" alt="The More list with four tools">
@@ -132,7 +138,7 @@ The `More` button opens two small tools.
 - Music controls while something is playing
 - Timer with preset and custom minutes
 - Low battery warning for wireless devices below 25%
-- Browser notifications. Right-click the bar to allow or block each site.
+- Browser notifications. Allow or block each site under `Site notifications`.
 
 The bar stays on screen while you look at the desktop. When an app is open it hides until you point at the top middle of the screen.
 

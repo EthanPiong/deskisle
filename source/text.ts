@@ -1,5 +1,10 @@
 export const text = {
   offline: 'Offline',
+  settings: 'Bar settings',
+  features: { countdown: 'Timer', ports: 'Ports', accounts: 'Claude Code', containers: 'Docker', files: 'File shelf', monitors: 'Site monitor', sites: 'Site notifications' },
+  pinHint: 'On: on the bar. Off: under More.',
+  pinLimit: 'The bar holds 5. Turn one off first.',
+  allPinned: 'Everything is on the bar',
   close: 'Close',
   watching: (devices: readonly ('camera' | 'microphone')[], isOver: boolean) => {
     const name = devices.length > 1 ? 'Camera and microphone' : devices[0] === 'camera' ? 'Camera' : 'Microphone';
@@ -13,7 +18,6 @@ export const text = {
   fileHint: (path: string) => path,
   fileCopied: 'Copied. Paste it where you need it.',
   fileGone: 'That file is no longer there',
-  filesHeld: (count: number) => `${count} held`,
   more: 'More',
   add: 'Add',
   remove: (name: string) => `Remove ${name}`,
@@ -26,8 +30,6 @@ export const text = {
   siteState: { checking: 'Checking', retrying: 'Retrying', up: 'Up' },
   siteSummary: (down: number, up: number) => `${down} down · ${up} up`,
   down: (status: number) => (status ? `Down (${status})` : 'No answer'),
-  sitesDown: (count: number) => `${count} down`,
-  sitesWatched: (count: number) => `${count} watched`,
   siteChanged: { down: (name: string) => `${name} is down`, up: (name: string) => `${name} is back` },
   inUse: { microphone: (programs: string) => `Microphone in use by ${programs}`, camera: (programs: string) => `Camera in use by ${programs}` },
   permit: (folder: string) => `${folder} asks to run`,
