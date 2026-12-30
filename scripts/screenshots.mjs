@@ -11,7 +11,7 @@ const repository = fileURLToPath(new URL('..', import.meta.url));
 const mocks = fileURLToPath(new URL('demo', import.meta.url));
 const here = mkdtempSync(join(tmpdir(), 'deskisle-screenshots-'));
 await build({ entryPoints: [`${repository}/source/main.ts`], outfile: `${here}/main.js`, bundle: true, format: 'esm', nodePaths: [join(repository, 'node_modules')],
-  alias: { zebar: `${mocks}/zebar.js`, '@tauri-apps/api/window': `${mocks}/tauri.js`, '@tauri-apps/api/dpi': `${mocks}/tauri.js` },
+  alias: { zebar: `${mocks}/zebar.js`, '@tauri-apps/api/window': `${mocks}/tauri.js`, '@tauri-apps/api/webview': `${mocks}/tauri.js`, '@tauri-apps/api/dpi': `${mocks}/tauri.js` },
   define: { DOCKER_PROGRAM: '"docker"', CSWAP_PROGRAM: '"cswap"' } });
 const files = { '/': [`${repository}/source/index.html`, 'text/html'], '/style.css': [`${repository}/source/style.css`, 'text/css'], '/main.js': [`${here}/main.js`, 'text/javascript'] };
 const server = createServer((request, response) => {
@@ -40,7 +40,7 @@ const call = (method, params = {}) => new Promise(resolve => { waiting.set(++id,
 const run = expression => call('Runtime.evaluate', { expression });
 const click = selector => run(`document.querySelector('${selector}').click()`);
 const send = value => run(`window.send(${JSON.stringify(typeof value === 'string' ? value : JSON.stringify(value))})`);
-const size = scale => call('Emulation.setDeviceMetricsOverride', { width: 760, height: 390, deviceScaleFactor: scale, mobile: false });
+const size = scale => call('Emulation.setDeviceMetricsOverride', { width: 760, height: 450, deviceScaleFactor: scale, mobile: false });
 const shoot = async () => Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64');
 await call('Runtime.enable');
 await size(1);
@@ -75,6 +75,27 @@ await click('#containers-back'); await click('#containers-back');
 await scene('ports', () => click('#open-ports'));
 await click('#ports-back');
 await scene('notice', () => send({ session: 'done', folder: 'web-shop', id: 'a', pid: 1, window: 1, tab: 'eA==' }), 2600);
+
+// The notice above has to be dismissed before the other panels can be seen.
+await click('#session-message');
+await sleep(900);
+const extra = async (name, steps) => {
+  await run(steps);
+  await sleep(900);
+  await still(name);
+};
+await run("document.getElementById('approve-here').click()");
+await send({ requests: [{ id: 'a'.repeat(32), folder: 'api-server', cwd: 'C:\\demo\\api-server', tool: 'Bash', detail: 'npm run migrate -- --env staging', truncated: false }] });
+await sleep(900);
+await still('approve');
+await send({ requests: [] });
+await sleep(900);
+await extra('calendar', "document.getElementById('open-calendar').click()");
+await run("for (const [address] of [['shop.example.com'], ['staging.example.com']]) { document.getElementById('monitor-field').value = address; document.getElementById('monitor-form').requestSubmit(); } for (const title of ['Reply to review', 'Update changelog']) { document.getElementById('todo-field').value = title; document.getElementById('todo-form').requestSubmit(); } document.querySelector('#todo-list .tick').click(); localStorage.setItem('files', JSON.stringify(['C:\\\\demo\\\\invoice.pdf']))");
+await extra('more', "document.getElementById('open-more').click()");
+await extra('todo', "document.getElementById('open-todos').click()");
+await extra('monitor', "document.getElementById('open-more').click(); document.getElementById('open-monitors').click()");
+await extra('github', "document.getElementById('open-more').click(); document.getElementById('open-github').click()");
 
 const chunk = (type, data) => {
   const body = Buffer.concat([Buffer.from(type), data]);

@@ -62,6 +62,8 @@ static class Shelf
                 form.Load += (sender, unused) => form.SetBounds(Cursor.Position.X - 8, Cursor.Position.Y - 8, 16, 16);
                 form.Shown += (sender, unused) =>
                 {
+                    // Let go meanwhile: pressing now would leave the button stuck down.
+                    if ((Control.MouseButtons & MouseButtons.Left) == 0) { form.Close(); return; }
                     mouse_event(LeftUp, 0, 0, 0, UIntPtr.Zero);
                     mouse_event(LeftDown, 0, 0, 0, UIntPtr.Zero);
                     giveUp.Start();

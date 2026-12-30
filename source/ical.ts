@@ -31,9 +31,24 @@ interface Entry {
 const DAY = 86_400_000;
 const WEEKDAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const MOST_PERIODS = 20_000;
+// Outlook writes Windows zone names.
+const WINDOWS_ZONES: Record<string, string> = {
+  'China Standard Time': 'Asia/Shanghai', 'Singapore Standard Time': 'Asia/Singapore', 'Tokyo Standard Time': 'Asia/Tokyo',
+  'India Standard Time': 'Asia/Kolkata', 'GMT Standard Time': 'Europe/London', 'W. Europe Standard Time': 'Europe/Berlin',
+  'Romance Standard Time': 'Europe/Paris', 'Eastern Standard Time': 'America/New_York', 'Central Standard Time': 'America/Chicago',
+  'Pacific Standard Time': 'America/Los_Angeles', 'AUS Eastern Standard Time': 'Australia/Sydney', 'SE Asia Standard Time': 'Asia/Bangkok',
+};
+const UNREAD_PARTS = ['BYWEEKNO', 'BYYEARDAY', 'BYHOUR', 'BYMINUTE', 'BYSECOND'];
+// Making a formatter is slow, so there is one for each zone.
+const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function offsetAt(time: number, zone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(time);
+  let formatter = formatters.get(zone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', { timeZone: WINDOWS_ZONES[zone] ?? zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+    formatters.set(zone, formatter);
+  }
+  const parts = formatter.formatToParts(time);
   const part = (type: string) => Number(parts.find(entry => entry.type === type)?.value);
   return Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second')) - Math.floor(time / 1000) * 1000;
 }
@@ -102,47 +117,70 @@ export function readCalendar(text: string): Entry[] | null {
   return entries;
 }
 
+const weekdayOf = (date: number) => WEEKDAYS[new Date(date).getUTCDay()]!;
+
+// The days of a month named by entries such as MO (every Monday), 2TU or -1FR.
+function namedDays(year: number, month: number, names: string[]): number[] {
+  const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const all = Array.from({ length }, (_, index) => Date.UTC(year, month, index + 1));
+  const found = names.flatMap(name => {
+    const [, nth = '', weekday = ''] = /^([+-]?\d*)([A-Z]{2})$/.exec(name) ?? [];
+    const matching = all.filter(date => weekdayOf(date) === weekday);
+    const chosen = nth ? matching.at(Number(nth) > 0 ? Number(nth) - 1 : Number(nth)) : null;
+    return chosen === null ? matching : chosen === undefined ? [] : [chosen];
+  });
+  return [...new Set(found)].sort((a, b) => a - b);
+}
+
 // The days of one repeat period, as UTC midnights so that no clock change can shift them.
 function daysOfPeriod(start: Wall, rule: Record<string, string>, period: number): number[] {
   const step = period * Math.max(Number(rule.INTERVAL) || 1, 1);
   const first = Date.UTC(start.year, start.month - 1, start.day);
   const byDay = rule.BYDAY?.split(',') ?? [];
-  if (rule.FREQ === 'DAILY') return [first + step * DAY];
+  if (rule.FREQ === 'DAILY') {
+    const date = first + step * DAY;
+    return byDay.length === 0 || byDay.includes(weekdayOf(date)) ? [date] : [];
+  }
   if (rule.FREQ === 'WEEKLY') {
-    const monday = first - ((new Date(first).getUTCDay() + 6) % 7) * DAY + step * 7 * DAY;
-    const wanted = byDay.length > 0 ? byDay : [WEEKDAYS[new Date(first).getUTCDay()]!];
-    return wanted.map(name => monday + ((WEEKDAYS.indexOf(name) + 6) % 7) * DAY).sort((a, b) => a - b);
+    const weekStart = Math.max(WEEKDAYS.indexOf(rule.WKST ?? 'MO'), 0);
+    const offset = (day: number) => (day - weekStart + 7) % 7;
+    const begin = first - offset(new Date(first).getUTCDay()) * DAY + step * 7 * DAY;
+    const wanted = byDay.length > 0 ? byDay : [weekdayOf(first)];
+    return wanted.map(name => begin + offset(WEEKDAYS.indexOf(name)) * DAY).sort((a, b) => a - b);
   }
   const months = rule.FREQ === 'MONTHLY' ? step : rule.FREQ === 'YEARLY' ? step * 12 : null;
   if (months === null) return period === 0 ? [first] : [];
-  const month = start.month - 1 + months;
-  const length = new Date(Date.UTC(start.year, month + 1, 0)).getUTCDate();
-  const nth = /^(-?\d)([A-Z]{2})$/.exec(byDay[0] ?? '');
-  if (nth) {
-    const matching = Array.from({ length }, (_, index) => Date.UTC(start.year, month, index + 1)).filter(day => WEEKDAYS[new Date(day).getUTCDay()] === nth[2]);
-    const chosen = matching.at(Number(nth[1]) > 0 ? Number(nth[1]) - 1 : Number(nth[1]));
-    return chosen === undefined ? [] : [chosen];
+  const month = (rule.FREQ === 'YEARLY' && rule.BYMONTH ? Number(rule.BYMONTH) - 1 : start.month - 1) + months;
+  if (byDay.length > 0) {
+    const days = namedDays(start.year, month, byDay);
+    const position = Number(rule.BYSETPOS) || 0;
+    const chosen = position ? days.at(position > 0 ? position - 1 : position) : null;
+    return chosen === null ? days : chosen === undefined ? [] : [chosen];
   }
   const day = Number(rule.BYMONTHDAY) || start.day;
+  const length = new Date(Date.UTC(start.year, month + 1, 0)).getUTCDate();
   // A month without that date is skipped.
   return day > 0 && day <= length ? [Date.UTC(start.year, month, day)] : [];
 }
 
 function occurrences({ start, rule, length }: Entry, from: number, until: number): number[] {
   if (!rule) return [toTime(start)];
+  if (UNREAD_PARTS.some(part => part in rule)) return [];
   const last = rule.UNTIL ? readWall(rule.UNTIL, '') : null;
   const stop = last ? toTime(last.isDate ? { ...last, hour: 23, minute: 59, zone: start.zone } : last) : Infinity;
   const count = Number(rule.COUNT) || Infinity;
-  const first = toTime(start);
+  const firstDate = Date.UTC(start.year, start.month - 1, start.day);
   const found: number[] = [];
   let seen = 0;
   for (let period = 0; period < MOST_PERIODS && seen < count; period++) {
     for (const date of daysOfPeriod(start, rule, period)) {
+      if (date < firstDate) continue;
+      if (date > until + DAY || date > stop + DAY || ++seen > count) return found;
+      // Long before the window it only has to be counted; applying the zone is the slow part.
+      if (date + length + 2 * DAY < from) continue;
       const day = new Date(date);
       const time = toTime({ ...start, year: day.getUTCFullYear(), month: day.getUTCMonth() + 1, day: day.getUTCDate() });
-      if (time < first) continue;
-      if (time > stop || time > until || ++seen > count) return found;
-      if (time + length > from) found.push(time);
+      if (time <= stop && time <= until && time + length > from) found.push(time);
     }
   }
   return found;

@@ -595,7 +595,9 @@ async function syncApprovals(): Promise<void> {
 function showRequest(): void {
   const [request] = requests;
   if (!request) return;
-  showText('permit-title', text.permit(request.folder, request.tool));
+  showText('permit-title', text.permit(request.folder));
+  showText('permit-tool', request.tool);
+  showText('permit-cwd', request.cwd);
   showText('permit-detail', request.detail);
   showText('permit-more', text.permitWaiting(requests.length));
   const isAllowable = canAllow(request);

@@ -154,13 +154,18 @@ static class DesktopWatch
             }
             if (check % ChecksPerNotificationRead == 0)
             {
-                Approvals.Beat();
-                string usage = PrivacyUse.Describe();
-                if (usage != lastUsage) Console.Out.WriteLine(usage);
-                lastUsage = usage;
-                string requests = Approvals.Pending();
-                if (requests != lastRequests) Console.Out.WriteLine(requests);
-                lastRequests = requests;
+                // A passing problem with a file, device or process must not end the loop.
+                try
+                {
+                    Approvals.Beat();
+                    string requests = Approvals.Pending();
+                    if (requests != lastRequests) Console.Out.WriteLine(requests);
+                    lastRequests = requests;
+                    string usage = PrivacyUse.Describe();
+                    if (usage != lastUsage) Console.Out.WriteLine(usage);
+                    lastUsage = usage;
+                }
+                catch (Exception problem) { Console.Error.WriteLine("watch: " + problem.GetType().Name); }
                 foreach (string session in SessionAlerts.Take()) Console.Out.WriteLine(session);
                 bool isQuiet = IsQuiet();
                 if (quiet != isQuiet) Console.Out.WriteLine(isQuiet ? "quiet" : "loud");

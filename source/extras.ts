@@ -103,7 +103,11 @@ function setMonitors(next: Monitor[]): void {
     if (isDown(monitor)) row.dataset.problem = 'true';
     return row;
   });
-  getElement('monitor-list').replaceChildren(...rows);
+  // Rebuilt only on a change, so a click or the keyboard focus is not lost to a routine check.
+  const list = getElement('monitor-list');
+  const shown = rows.map(row => row.textContent).join('\n');
+  if (list.dataset.shown !== shown) list.replaceChildren(...rows);
+  list.dataset.shown = shown;
   showCounts();
 }
 
@@ -126,8 +130,11 @@ function setUpMonitors(island: Island, repeat: (task: () => Promise<void>, pause
     field.setCustomValidity(address ? '' : text.addressRefused);
     getElement('monitor-note').textContent = address ? (monitors.length >= MOST_MONITORS ? text.listFull : '') : text.addressRefused;
     if (!address) return;
+    const next = addMonitor(monitors, address);
+    // With a full list the typed address stays in the field.
+    if (next === monitors && monitors.length >= MOST_MONITORS) return;
     field.value = '';
-    setMonitors(addMonitor(monitors, address));
+    setMonitors(next);
     check(island, address).catch(island.report);
   });
   setMonitors(monitors);
@@ -164,10 +171,16 @@ function setTodos(next: Todo[]): void {
 function setUpTodos(): void {
   const field = getElement('todo-field') as HTMLInputElement;
   field.placeholder = field.ariaLabel = text.newTask;
+  field.addEventListener('input', () => field.setCustomValidity(''));
   getElement('todo-form').addEventListener('submit', event => {
     event.preventDefault();
-    setTodos(addTodo(todos, field.value, crypto.randomUUID()));
+    const next = addTodo(todos, field.value, crypto.randomUUID());
+    if (next === todos) {
+      field.setCustomValidity(field.value.trim() ? text.listFull : '');
+      return void field.reportValidity();
+    }
     field.value = '';
+    setTodos(next);
   });
   const note = getElement('note') as HTMLTextAreaElement;
   note.placeholder = note.ariaLabel = text.note;
@@ -179,7 +192,12 @@ function setUpTodos(): void {
 const GITHUB_PAUSE = 2 * 60_000;
 const LARGEST_GITHUB_LIST = 6;
 
-function showGitHub(island: Island, { state, items }: GitHubAnswer): void {
+let lastItems: GitHubAnswer['items'] = [];
+
+function showGitHub(island: Island, { state, items: answered }: GitHubAnswer): void {
+  // One failed request keeps what was read before.
+  const items = state === 'failed' ? lastItems : answered;
+  lastItems = items;
   unreadOnGitHub = items.length;
   const rows = items.slice(0, LARGEST_GITHUB_LIST).map(({ title, repository, address }) => {
     const row = document.createElement('li');

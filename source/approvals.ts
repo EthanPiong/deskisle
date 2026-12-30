@@ -1,6 +1,7 @@
 export interface ApprovalRequest {
   id: string;
   folder: string;
+  cwd: string;
   tool: string;
   detail: string;
   truncated: boolean;
@@ -17,13 +18,14 @@ export function readRequests(line: string): ApprovalRequest[] | null {
     if (!Array.isArray(requests)) return null;
     return requests.filter(
       // The id goes into a command, so only the form the helper writes passes.
-      entry => /^[0-9a-f]{32}$/.test(entry?.id) && [entry.folder, entry.tool, entry.detail].every(value => typeof value === 'string') && typeof entry.truncated === 'boolean',
+      entry => /^[0-9a-f]{32}$/.test(entry?.id) && [entry.folder, entry.cwd, entry.tool, entry.detail].every(value => typeof value === 'string') && typeof entry.truncated === 'boolean',
     );
   } catch {
     return null;
   }
 }
 
-export function canAllow({ detail, truncated }: ApprovalRequest): boolean {
-  return !truncated && detail !== '' && detail.length <= LONGEST_DETAIL && detail.split('\n').length <= MOST_LINES && !HIDDEN_CHARACTERS.test(detail);
+export function canAllow({ tool, cwd, detail, truncated }: ApprovalRequest): boolean {
+  const isReadable = [tool, cwd, detail].every(value => !HIDDEN_CHARACTERS.test(value)) && tool.length <= 200 && cwd.length <= 300;
+  return !truncated && isReadable && detail !== '' && detail.length <= LONGEST_DETAIL && detail.split('\n').length <= MOST_LINES;
 }

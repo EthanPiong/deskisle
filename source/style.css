@@ -125,12 +125,14 @@ small {
   background: var(--divider);
 }
 
-#summary > .lines {
+#summary > .lines,
+#summary > #open-calendar {
   position: relative;
   margin-left: calc(var(--gap) + 1px);
 }
 
-#summary > .lines::before {
+#summary > .lines::before,
+#summary > #open-calendar::before {
   position: absolute;
   top: 4px;
   left: calc(-1 * var(--gap) - 1px);
@@ -1378,7 +1380,14 @@ small {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  line-height: 1;
+}
+
+#open-calendar #clock {
+  line-height: 1;
 }
 
 #date {
@@ -1520,7 +1529,8 @@ small {
 }
 
 #todo-list .tick::before {
-  content: '○ ';
+  content: '○';
+  margin-right: 8px;
   color: var(--text-faint);
 }
 
@@ -1530,7 +1540,7 @@ small {
 }
 
 #todo-list .tick[aria-pressed='true']::before {
-  content: '● ';
+  content: '●';
   color: var(--accent-good);
 }
 
@@ -1551,6 +1561,9 @@ small {
 #github-list button {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: auto;
   gap: 3px;
   width: 280px;
   padding: 7px 12px;
@@ -1603,4 +1616,16 @@ small {
   flex: 1;
   height: 26px;
   text-align: center;
+}
+
+#permit-tool,
+#permit-cwd {
+  width: 420px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+#permit-cwd {
+  color: var(--text-soft);
 }

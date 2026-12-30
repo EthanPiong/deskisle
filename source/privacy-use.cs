@@ -74,13 +74,15 @@ static class PrivacyUse
     static string NameOf(int id)
     {
         try { using (var process = Process.GetProcessById(id)) return process.ProcessName; }
-        catch (ArgumentException) { return null; }
+        // Gone, or not ours to look at.
+        catch (Exception) { return null; }
     }
 
     // Windows reports camera use as it happens, so the latest state of every program is kept.
     class Cameras : IActivityCallback
     {
-        readonly Dictionary<int, bool> streaming = new Dictionary<int, bool>();
+        // By camera and program: one camera stopping says nothing about another.
+        readonly Dictionary<Tuple<int, int>, bool> streaming = new Dictionary<Tuple<int, int>, bool>();
 
         public int OnActivitiesReport(IActivities activities)
         {
@@ -101,7 +103,7 @@ static class PrivacyUse
                         bool isStreaming;
                         program.GetProcessId(out id);
                         program.GetStreamingState(out isStreaming);
-                        streaming[id] = isStreaming;
+                        streaming[Tuple.Create(camera, id)] = isStreaming;
                     }
                 }
             return 0;
@@ -112,11 +114,20 @@ static class PrivacyUse
             var ids = new List<int>();
             lock (streaming)
                 foreach (var pair in streaming)
-                    if (pair.Value) ids.Add(pair.Key);
+                    if (pair.Value) ids.Add(pair.Key.Item2);
             return ids;
+        }
+
+        // A program that ends may never report that it stopped, and its number is later reused.
+        public void Forget(int id)
+        {
+            lock (streaming)
+                foreach (var key in new List<Tuple<int, int>>(streaming.Keys))
+                    if (key.Item2 == id) streaming.Remove(key);
         }
     }
 
+    static int reads;
     static readonly Cameras cameras = new Cameras();
     static IActivityMonitor monitor;
 
@@ -169,6 +180,7 @@ static class PrivacyUse
         {
             string name = NameOf(id);
             if (name != null) names.Add(name);
+            else if (device == "camera") cameras.Forget(id);
         }
         foreach (string program in names) found.Add(new { device, program });
     }
@@ -176,8 +188,10 @@ static class PrivacyUse
     public static string Describe()
     {
         var found = new List<object>();
+        // The audio objects above are only freed by a collection, which this quiet loop would rarely trigger.
+        if (++reads % 30 == 0) GC.Collect();
         try { Add(found, "microphone", Recorders()); }
-        catch (COMException problem) { Console.Error.WriteLine("microphone watch: " + problem.Message); }
+        catch (Exception problem) { Console.Error.WriteLine("microphone watch: " + problem.GetType().Name); }
         Add(found, "camera", cameras.Ids());
         return new JavaScriptSerializer().Serialize(new { @using = found });
     }

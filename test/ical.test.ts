@@ -57,3 +57,27 @@ test('the month grid starts on Monday and pads the other months', () => {
   assert.deepEqual(grid.slice(0, 5), [0, 0, 0, 0, 1]);
   assert.equal(Math.max(...grid), 31);
 });
+
+const starts = (start: string, rule: string, days = 40) =>
+  list(calendar(['UID:r', `DTSTART:${start}`, `RRULE:${rule}`, 'SUMMARY:x']), '2027-01-01T00:00:00Z', days).map(([at]) => at!.slice(5, 10));
+
+test('rules that limit or pick days', () => {
+  assert.deepEqual(starts('20270101T090000Z', 'FREQ=DAILY;BYDAY=MO,FR', 10), ['01-01', '01-04', '01-08']);
+  assert.deepEqual(starts('20270103T090000Z', 'FREQ=WEEKLY;INTERVAL=2;WKST=SU;BYDAY=SU,MO', 17), ['01-03', '01-04', '01-17']);
+  assert.deepEqual(starts('20260113T090000Z', 'FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2'), ['01-12', '02-09']);
+  assert.deepEqual(starts('20260105T090000Z', 'FREQ=MONTHLY;BYDAY=+1MO'), ['01-04', '02-01']);
+  assert.deepEqual(starts('20261126T090000Z', 'FREQ=YEARLY;BYMONTH=1;BYDAY=4TH'), ['01-28']);
+  // A rule that cannot be read is left out rather than shown on wrong days.
+  assert.deepEqual(starts('20270101T090000Z', 'FREQ=YEARLY;BYWEEKNO=1'), []);
+});
+
+test('Windows zone names from Outlook are understood', () => {
+  assert.deepEqual(list(calendar(['UID:z', 'DTSTART;TZID=China Standard Time:20270104T090000', 'SUMMARY:x'])), [['2027-01-04T01:00', 'x']]);
+});
+
+test('many long-running series are worked out quickly', () => {
+  const events = Array.from({ length: 100 }, (_, index) => [`UID:${index}`, 'DTSTART;TZID=Europe/London:20200106T090000', 'RRULE:FREQ=WEEKLY', 'SUMMARY:x']);
+  const before = performance.now();
+  assert.equal(list(calendar(...events)).length, 200);
+  assert.ok(performance.now() - before < 700);
+});

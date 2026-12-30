@@ -43,14 +43,16 @@ static class Approvals
         return value as string ?? new JavaScriptSerializer().Serialize(value);
     }
 
-    // Everything that decides what the tool will do, so nothing is approved unseen. The description is only a comment.
-    static string Describe(Dictionary<string, object> input)
+    // Everything that decides what the tool will do, so nothing is approved unseen. For the two shells the
+    // description is only a comment; for any other tool it may be what gets sent.
+    static string Describe(string tool, Dictionary<string, object> input)
     {
+        bool isShell = tool == "Bash" || tool == "PowerShell";
         var lines = new List<string>();
         object command;
         if (input.TryGetValue("command", out command)) lines.Add(Show(command));
         foreach (var pair in input)
-            if (pair.Key != "command" && pair.Key != "description") lines.Add(pair.Key + ": " + Show(pair.Value));
+            if (pair.Key != "command" && !(isShell && pair.Key == "description")) lines.Add(pair.Key + ": " + Show(pair.Value));
         return string.Join("\n", lines).Replace("\r\n", "\n");
     }
 
@@ -64,8 +66,9 @@ static class Approvals
             string tool = input["tool_name"] as string;
             // These need more than a yes or no.
             if (!IsIslandListening() || tool == "AskUserQuestion" || tool == "ExitPlanMode") return;
-            string detail = Describe((Dictionary<string, object>)input["tool_input"]);
-            string folder = Path.GetFileName(((string)input["cwd"]).TrimEnd('\\', '/'));
+            string detail = Describe(tool, (Dictionary<string, object>)input["tool_input"]);
+            string cwd = (string)input["cwd"];
+            string folder = Path.GetFileName(cwd.TrimEnd('\\', '/'));
             string id = Guid.NewGuid().ToString("N");
             Directory.CreateDirectory(Requests);
             Directory.CreateDirectory(Answers);
@@ -73,7 +76,7 @@ static class Approvals
             answer = Path.Combine(Answers, id);
             var fields = new Dictionary<string, object>
             {
-                { "id", id }, { "folder", folder }, { "tool", tool },
+                { "id", id }, { "folder", folder }, { "cwd", cwd }, { "tool", tool },
                 { "detail", detail.Length > LargestDetail ? detail.Substring(0, LargestDetail) : detail },
                 { "truncated", detail.Length > LargestDetail },
                 { "pid", Process.GetCurrentProcess().Id },
@@ -94,16 +97,27 @@ static class Approvals
         catch (Exception problem) { Console.Error.WriteLine(problem.Message); }
         finally
         {
-            if (request != null) File.Delete(request);
-            if (answer != null) File.Delete(answer);
+            Remove(request);
+            Remove(answer);
         }
+    }
+
+    static void Remove(string file)
+    {
+        try { if (file != null) File.Delete(file); }
+        catch (Exception problem) { Console.Error.WriteLine(problem.GetType().Name); }
     }
 
     public static void Decide(string id, string decision)
     {
         Guid parsed;
         if (!Guid.TryParseExact(id, "N", out parsed) || (decision != "allow" && decision != "deny")) throw new ArgumentException("Not an answer");
-        if (File.Exists(Path.Combine(Requests, id + ".json"))) File.WriteAllText(Path.Combine(Answers, id), decision);
+        if (File.Exists(Path.Combine(Requests, id + ".json"))) {
+            // Written aside and moved, so the waiting hook never reads half an answer.
+            string part = Path.Combine(Answers, id + ".part");
+            File.WriteAllText(part, decision);
+            File.Move(part, Path.Combine(Answers, id));
+        }
     }
 
     static string CallOf(Dictionary<string, object> input)
@@ -143,13 +157,13 @@ static class Approvals
         catch (ArgumentException) { return false; }
     }
 
-    // All questions still waiting, oldest first. One whose hook was cancelled is cleared away.
+    // All questions still waiting, newest first so an old one left behind never blocks a new one. One whose hook was cancelled is cleared away.
     public static string Pending()
     {
         var serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         var found = new List<Dictionary<string, object>>();
         if (Directory.Exists(Requests))
-            foreach (var file in new DirectoryInfo(Requests).GetFiles("*.json").OrderBy(entry => entry.CreationTimeUtc))
+            foreach (var file in new DirectoryInfo(Requests).GetFiles("*.json").OrderByDescending(entry => entry.CreationTimeUtc))
             {
                 try
                 {
